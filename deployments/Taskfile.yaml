@@ -286,6 +286,14 @@ tasks:
       - task check-docker-ps
     silent: true
 
+  adcs:set-mode:
+    desc: 'Issue GENERIC_ADCS_SET_MODE_CC. MODE=0 PASSIVE, 1 BDOT (default), 2 SUNSAFE, 3 INERTIAL (FSW raw values); e.g. task adcs:set-mode MODE=2'
+    vars:
+      MODE: '{{.MODE | default "1"}}'
+    cmds:
+      - '{{.SCRIPTS_DIR}}/adcs-set-mode.sh -s "{{.YAMCS_HOST}}" -p "{{.YAMCS_HOST_PORT}}" -m "{{.MODE}}" {{if .DRY_RUN}}-n{{end}}'
+    silent: true
+
   sidecar:
     desc: Run sidecar to enable output
     cmds:

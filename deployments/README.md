@@ -28,6 +28,7 @@ returns:
 
 ```bash
 task: Available tasks for this project:
+* adcs:set-mode:                        Issue GENERIC_ADCS_SET_MODE_CC. MODE=0 PASSIVE, 1 BDOT (default), 2 SUNSAFE, 3 INERTIAL (FSW raw values); e.g. task adcs:set-mode MODE=2
 * build:                                Build all containers
 * build-fortytwo:                       Build fortytwo (42)
 * build-fsw:                            Build nos3-base-local (fsw)
@@ -101,6 +102,15 @@ more info on `lazydocker` can be found here https://github.com/jesseduffield/laz
 open http://localhost:8090/instance?c=nos3__realtime to access yamcs/gsw
 open http://localhost:30090/vnc.html to access fortytwo (42); scaling mode defaults to Remote Resizing
 open http://localhost:9000 to access openmct
+
+Send a command end to end (Yamcs `radio-out` -> cryptolib -> radio sim -> FSW):
+
+```bash
+task adcs:set-mode MODE=2            # SUNSAFE; checks radio-out dataOutCount increased by 1
+task adcs:set-mode MODE=2 DRY_RUN=1  # Yamcs validates/encodes only, nothing is sent
+```
+
+Delivery shows in the FSW log as `***ADCS*** Changed mode to: 2` and in the `/GENERIC_ADCS/GENERIC_ADCS_GNC/MODE` telemetry.
 
 ## Diagrams
 
