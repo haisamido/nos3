@@ -1,0 +1,46 @@
+---
+name: image-provenance-and-pinning
+description: Where each deployment image and cloned source comes from, which refs move upstream (branches, :dev tags), how that caused breakages, and how to pin. Includes how ghcr.io/haisamido/nos3-base:dev is built.
+---
+
+# Image provenance and pinning
+
+The diagram in `deployments/README.md` ("Image provenance") is the visual version of this page.
+Values come from `scripts/env.sh`, which override Dockerfile `ARG` defaults via `compose.yaml`.
+
+## Built images
+
+| Image | FROM | Source cloned at build | Runs |
+|---|---|---|---|
+| `ghcr.io/haisamido/nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
+| `ghcr.io/haisamido/nos3-base-yamcs:dev` | `ghcr.io/haisamido/nos3-base:dev` | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving) | `nos3-gsw` |
+| `nos3-base-local:dev` | `docker.io/ivvitc/nos3-64:20251107` | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
+| `ghcr.io/haisamido/nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
+
+## Moving refs bite
+
+Branches and reused tags change upstream with no change here; a cache miss then pulls new code.
+Seen so far:
+- **OpenSSL (2026-11):** `NOS3_GIT_COMMIT=dev` picked up `nasa/nos3@b6999ba1` (SpaceCOP, 2026-09-25),
+  which added `find_package(OpenSSL REQUIRED)` to `cfg/nos3_defs/arch_build_custom.cmake`.
+  FSW build failed until `libssl-dev` was added to `services/fsw/Dockerfile`. Then pinned to `v1_07_06`.
+- **Open MCT:** `build:example:master` clones `nasa/openmct` master; see `openmct-staleness-error`.
+
+Pin to release tags (`v1_07_06`) or dated tags (`:20251107`). Both are only pinned by convention
+(tags can be moved); for a hard pin use a commit hash (clone then `git checkout`) or `image@sha256:...`.
+
+## `ghcr.io/haisamido/nos3-base:dev`
+
+- Built by GitHub Actions in [haisamido/nos3-base](https://github.com/haisamido/nos3-base)
+  (`.github/workflows/build-push-images.yml`, linux/amd64 + arm64). Found via the image's
+  `org.opencontainers.image.source` / `.revision` labels:
+  `docker buildx imagetools inspect ghcr.io/haisamido/nos3-base:dev --format '{{json .Image}}'`.
+- Chain: `ubuntu:22.04` -> `haisamido/nos3-64` -> `ghcr.io/haisamido/nos3-64:dev` -> `haisamido/nos3-base@dev`
+  (clones `nasa/nos3@dev`, runs `make prep config build-cryptolib build-fsw build-sim build-test`,
+  `gsw_yamcs_build.sh`) -> `nos3-base:dev`.
+- **Frozen:** `:dev` was last pushed 2025-08-20 from `1371a97` and contains `nasa/nos3` dev as of
+  2025-08-08 (`9e69addf`, older than 1.7.4). Since `136272b` (2026-07-02) that repo's CI tags
+  `BASE_IMAGE_TAG` instead (`:20260619`, which contains `nasa/nos3` 1.7.5 on `ivvitc/nos3-64:20260619`).
+- Its new Taskfile builds a local image named `nos3-base-local:<branch>`, which collides with this
+  repo's FSW image name `nos3-base-local:dev`.
+- Why it matters: YAMCS reads its MDB from the NOS3 tree baked into this image; see `yamcs-mdb-source`.

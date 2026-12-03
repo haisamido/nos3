@@ -130,7 +130,8 @@ MAVEN_SETTINGS_FILE=${MAVEN_SETTINGS_FILE}
 # 42 specific configurations
 FORTYTWO_DISPLAY=:1
 FORTYTWO_GIT_URL=https://github.com/nasa-itc/42.git
-FORTYTWO_GIT_COMMIT=nos3-main
+# dev_20260403 matches nasa/nos3 v1_07_06 scripts/cfg/prepare.sh (RF CommLink support, nasa/nos3#846)
+FORTYTWO_GIT_COMMIT=dev_20260403
 FORTYTWO_GIT_FOLDER=42
 FORTYTWO_STARTUP_FOLDER=NOS3InOut
 FORTYTWO_RECOMPILE=false

@@ -6,7 +6,7 @@ ARG IMAGE_TAG=dev
 ARG IMAGE_URI=${REGISTRY_HOST}/${IMAGE_USERNAME}/${IMAGE_NAME}:${IMAGE_TAG}
 
 ARG GIT_URL=https://github.com/nasa-itc/42.git
-ARG GIT_COMMIT=nos3-main
+ARG GIT_COMMIT=dev_20260403
 
 ARG VNC_PASSWORD=0123456789
 
@@ -103,11 +103,6 @@ RUN openssl req -x509 -nodes -newkey rsa:2048 -keyout ~/novnc.pem -out ~/novnc.p
 ################################################################################
 FROM x-vnc AS fortytwo
 ################################################################################
-ARG GIT_URL
-ARG GIT_COMMIT
-
-ENV GIT_URL=${GIT_URL}
-ENV GIT_COMMIT=${GIT_COMMIT}
 
 # VNC Config
 RUN mkdir -p ~/.vnc/
@@ -127,8 +122,16 @@ RUN apt-get update && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# install Julia
+# install Julia (42's Makefile runs julia to regenerate its auto-generated sources)
 RUN  curl -fsSL https://install.julialang.org | sh -s -- --yes
+
+# Declared after the dependency layers above so that changing the 42 ref
+# (FORTYTWO_GIT_COMMIT) only invalidates the clone/build, not octave/Julia.
+ARG GIT_URL
+ARG GIT_COMMIT
+
+ENV GIT_URL=${GIT_URL}
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 # Clone the 42 repo for a specific branch
 
