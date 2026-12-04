@@ -46,7 +46,8 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
    The radio sim only binds 8010 after its 42 connection, so cryptolib started at the same time
    logs `tcp_init: Connect failed to radio-sim:8010` and exits; the radio sim later gives up on
    `cryptolib:8011` after 30 tries. Commands then vanish and `radio-in` stays 0.
-   The local `standalone.c` override predates upstream's 30x retry (`nasa/nos3@6ded6e53`).
+   The local `standalone.c` override predates upstream's 30x retry (`nasa/nos3@6ded6e53`); on the
+   1.7.6 branch upstream's file is built and connected with 0 restarts.
    Fix in repo: `entrypoint2.sh` restarts `standalone` whenever it exits. Do not "wait for 8010"
    with a probe: the radio sim accepts a single connection there and the probe would consume it.
 2. **Healthcheck false positive.** `pgrep -f ./support/standalone` matched the healthcheck's own
@@ -58,15 +59,24 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
    connects to 4286 but never forwards. Needs 42 `dev_20260403` (`eda252b`; has
    `Inp_CommLink.txt`, CommLink in `42exec.c`/`42types.h`). Fallback: the old
    `GENERIC_RADIO_PROVIDER` block is still in the XML, commented out.
-4. **Sim clock hang (new 42 with 1.7.4 cfg).** All of `truth42-in`, `radio-in`, `debug-in` stop
+4. **Sim clock hang (new 42 + cryptolib CPU spin).** All of `truth42-in`, `radio-in`, `debug-in` stop
    together while Yamcs links stay `OK`. The time driver is alive but at 0 CPU with all threads in
    `futex_do_wait` (lock-step tick hand-off waiting on a client); 42 and the sims idle waiting for
-   a tick; nothing crashed. Seen with 42 `dev_20260403` on the 1.7.4 cfg after ~100 s and ~16.5 min;
-   not seen with 42 `nos3-main` in 36.5 min. Recover with `task down && task up`. Checks:
+   a tick; nothing crashed. Seen with 42 `dev_20260403` while the cryptolib override busy-looped
+   (~100% CPU) - 1.7.4 cfg after ~100 s and ~16.5 min, 1.7.6 cfg after ~2 min; not seen with 42
+   `nos3-main` (same spin) in 36.5 min, nor with `dev_20260403` + upstream cryptolib (~0% CPU) in ~30 min.
+   See `fortytwo-vnc-image` for the table. Recover with `task down && task up`. Checks:
    `docker exec nos3-m01-sc01-nos-time-driver awk '{print $14+$15}' /proc/1/stat` twice (no change =
    blocked); the time driver is a curses app, so `docker logs` timestamps lag the real stop.
    Not the cause: `cam-sim`/`thruster-sim` (`<active>false</active>`, exit at start), `onair`
    (`ModuleNotFoundError: numpy`).
+
+5. **`TO_ENABLE_OUTPUT` sent before the radio path is up (1.7.6).** `task up` runs `sidecar` once, as
+   soon as Yamcs is ready. On 1.7.6 the radio path waits for 42's CommLink (4286) and the cryptolib
+   connect, so `sidecar`'s command can reach a cryptolib not yet connected to the radio and be dropped
+   (`radio-out` still counts it). Symptom: FSW logs only `TO_LAB_APP ... telemetry output enabled`.
+   Fix: `task sidecar` again once `Successfully connected to TCP server!` is in the radio log. Seen once
+   with the override cryptolib; with upstream cryptolib it connected in time.
 
 ## Test results so far
 
@@ -76,12 +86,16 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
 | `728a17ca` (1.7.6 cfg) | `nos3-main` | `GENERIC_RADIO_42_PROVIDER` | 0 | - |
 | `b75faeb9` + restart loop + 42 pin | `dev_20260403` | `GENERIC_RADIO_PROVIDER` | 2655 | hung after ~100 s / ~16.5 min (2026-12-04) |
 | `3598be0d` (1.7.4 cfg) | `nos3-main` | `GENERIC_RADIO_PROVIDER` | 34k+ | 36.5 min clean (2026-12-04) |
-| `728a17ca` + restart loop | `dev_20260403` | `GENERIC_RADIO_42_PROVIDER` | **not yet tested** | **not yet tested** |
+| `15eb4c6d` (1.7.6) + pins, override cryptolib | `dev_20260403` | `GENERIC_RADIO_42_PROVIDER` | 0 (TO enable lost, see 5) | hung after ~2 min 11 s |
+| `15eb4c6d` (1.7.6) + pins + upstream cryptolib | `dev_20260403` | `GENERIC_RADIO_42_PROVIDER` | 26k+, commands verified | ~30 min clean (2026-12-04) |
 
 ## Open items
 
-- Replace the stale `standalone.c` override with upstream's file plus a build-time patch that only
-  removes the `printf(CRYPTO_PROMPT)` spam (same pattern as the noVNC patch). The override's main
-  loop is an empty `while`: measured at ~100% CPU (one core) in `docker stats` (2026-12-04).
+- Done on the 1.7.6 branch: upstream `standalone.c` built unmodified, `entrypoint2.sh` feeds it
+  `< <(tail -f /dev/null)` so `fgets` blocks: ~0% CPU (was ~100% with the override), no prompt spam.
+  The override was moved to `services/fsw/TODELETE/` (unused, pending deletion).
+- `sidecar` should wait for (or retry until) the radio path is up; see failure mode 5.
+- YAMCS labels `/GENERIC_ADCS/GENERIC_ADCS_GNC/MODE` = 3 as `UNDEF`: upstream `generic_adcs.xtce`
+  `MODE_Type` lacks `3=INERTIAL` (the command type has it). Report upstream.
 - Restarting only the radio container is not enough: 42 does not accept a new radio connection on
   4286, so restart the whole stack (`docker compose ... down` / `up -d`).

@@ -37,13 +37,19 @@ separate `RUN`s so the clone layer is cached per ref; push a prebuilt image per 
 Shallow clone caveat: the entrypoint's `RECOMPILE=true` path (`git fetch && git checkout`) cannot
 switch to another ref; use `git fetch --depth 1 origin <ref> && git checkout FETCH_HEAD`.
 
-## 42 ref must match the cfg/InOut release
+## 42 ref per branch, and the sim clock hang
 
-| Branch cfg | 42 ref | Result |
-|---|---|---|
-| 1.7.4 (`nos3#772-docker-compose-works`) | `dev_20260403` (`eda252b`) | sim clock hung after ~100 s, and after ~16.5 min on a rerun (see `radio-cryptolib-link`) |
-| 1.7.4 | `nos3-main` (`4ab8422`, 2025-07-08) | 36.5 min, no stall (A/B test 2026-12-04) - **current pin on this branch** |
-| 1.7.6 (`v1_07_06`) | `dev_20260403` | what upstream pairs (`prepare.sh`, CommLink for `GENERIC_RADIO_42_PROVIDER`, #846); not yet tested here |
+| Branch / cfg | 42 ref | cryptolib | Result |
+|---|---|---|---|
+| `-works` (1.7.4 cfg) | `dev_20260403` (`eda252b`) | local override (busy loop, ~100% CPU) | clock hung after ~100 s, ~16.5 min |
+| `-works` (1.7.4 cfg) | `nos3-main` (`4ab8422`, 2025-07-08) | local override (busy loop) | 36.5 min clean - **pin on `-works`** |
+| `-1.7.6` (1.7.6 cfg) | `dev_20260403` | local override (busy loop) | clock hung after ~2 min 11 s |
+| `-1.7.6` (1.7.6 cfg) | `dev_20260403` | **upstream, blocking stdin (~0% CPU)** | **~30 min clean** (2026-12-04) - **pin on `-1.7.6`** |
 
-`dev_20260403` is a tag on the same commit as branch `nos3-dev`. One clean B run vs two A stalls is
-strong but not conclusive; another run of either would firm it up.
+So far the hang has only appeared with both the new 42 and the cryptolib CPU spin; the old 42 tolerated the spin and the
+new 42 runs clean without it. Likely CPU/timing pressure on the lock-step tick hand-off (new 42 adds
+`CommLinkPerformance()` per step and changed `42gl.c`), but that mechanism is inferred, not measured.
+`dev_20260403` is what upstream `v1_07_06` pairs (`prepare.sh`, CommLink for `GENERIC_RADIO_42_PROVIDER`,
+#846); it is a tag on the same commit as branch `nos3-dev`. With graphics on, 42 runs `SimStep()` from
+the GLUT idle callback (`42exec.c` `HandoffToGui`), so a graphics stall would also stop ticks; the
+graphics-off test (`Graphics Front End? FALSE` in `cfg/InOut/Inp_Sim.txt`) was not needed in the end.

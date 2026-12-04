@@ -24,10 +24,13 @@ differs only in `deployments/` plus one `.gitignore` line.
    set by `nasa/nos3@46a6ce11`, issue #846). Mirror it in `FORTYTWO_GIT_COMMIT` (`scripts/env.sh`)
    and the `services/fortytwo/Dockerfile` `GIT_COMMIT` default.
 2. `ivvitc/nos3-64` tag in upstream `scripts/env.sh` (`DBOX`) and `.github/workflows/build.yml`
-   (`20261021` at `v1_07_06`). Compare with `NOS3_IMAGE_URI` here (still `20251107`; not yet moved).
-3. `components/cryptolib/support/standalone/standalone.{c,h}` - this repo overrides them with
-   copies in `services/fsw/components/cryptolib/standalone/`. Re-diff after every bump
-   (see `radio-cryptolib-link`).
+   (`20261021` at `v1_07_06`). Set `NOS3_IMAGE_URI` in `scripts/env.sh` to match; it is the only
+   place: `services/fsw/Dockerfile` declares `ARG IMAGE_URI` with no default (compose passes it).
+3. `components/cryptolib/support/standalone/standalone.{c,h}` - on the 1.7.6 branch upstream's file is
+   built unmodified (the `COPY` of the local override in `services/fsw/Dockerfile` is commented out; the
+   override moved to `services/fsw/TODELETE/`, unused). Its prompt spam / CPU spin is avoided in `entrypoint2.sh` with
+   `./support/standalone < <(tail -f /dev/null)`. On a bump, just confirm upstream's main loop still
+   reads stdin and the TCP retry is still there (see `radio-cryptolib-link`).
 4. New config features in `cfg/sims/nos3-simulator.xml` and `cfg/InOut/` that need newer external
    components (e.g. `GENERIC_RADIO_42_PROVIDER` needs a CommLink-capable 42).
 5. Pin to the release tag (`v1_07_06`), not `main`/`dev`. At 2026-12 `main`, `dev` and `v1_07_06`

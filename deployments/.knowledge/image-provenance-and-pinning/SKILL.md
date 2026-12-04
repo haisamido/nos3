@@ -13,8 +13,8 @@ Values come from `scripts/env.sh`, which override Dockerfile `ARG` defaults via 
 | Image | FROM | Source cloned at build | Runs |
 |---|---|---|---|
 | `ghcr.io/haisamido/nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
-| `ghcr.io/haisamido/nos3-base-yamcs:dev` | `ghcr.io/haisamido/nos3-base:dev` | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving) | `nos3-gsw` |
-| `nos3-base-local:dev` | `docker.io/ivvitc/nos3-64:20251107` | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
+| `ghcr.io/haisamido/nos3-base-yamcs:dev` | `ghcr.io/haisamido/nos3-base:dev` | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
+| `nos3-base-local:dev` | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
 | `ghcr.io/haisamido/nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
 
 ## Moving refs bite
@@ -26,7 +26,7 @@ Seen so far:
   FSW build failed until `libssl-dev` was added to `services/fsw/Dockerfile`. Then pinned to `v1_07_06`.
 - **Open MCT:** `build:example:master` clones `nasa/openmct` master; see `openmct-staleness-error`.
 
-Pin to release tags (`v1_07_06`) or dated tags (`:20251107`). Both are only pinned by convention
+Pin to release tags (`v1_07_06`) or dated tags (`:20261021`). Both are only pinned by convention
 (tags can be moved); for a hard pin use a commit hash (clone then `git checkout`) or `image@sha256:...`.
 
 ## `ghcr.io/haisamido/nos3-base:dev`

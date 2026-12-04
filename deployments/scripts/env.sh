@@ -35,7 +35,8 @@ NOS3_MISSION_CFG_FILE=../cfg/nos3-mission.xml
 NOS3_GIT_URL=https://github.com/nasa/nos3
 NOS3_GIT_COMMIT=v1_07_06
 
-NOS3_IMAGE_URI=docker.io/ivvitc/nos3-64:20251107
+# 20261021 matches nasa/nos3 v1_07_06 (scripts/env.sh DBOX and .github/workflows/build.yml)
+NOS3_IMAGE_URI=docker.io/ivvitc/nos3-64:20261021
 NOS3_BASE_DIR=/home/nos3/.nos3
 
 PROJECT=${PROJECT:-nos3}
@@ -130,10 +131,10 @@ MAVEN_SETTINGS_FILE=${MAVEN_SETTINGS_FILE}
 # 42 specific configurations
 FORTYTWO_DISPLAY=:1
 FORTYTWO_GIT_URL=https://github.com/nasa-itc/42.git
-# nos3-main pairs with this branch's 1.7.4 cfg/InOut: with dev_20260403 the sim clock hung
-# (stalls after ~100 s and ~16.5 min); nos3-main ran 36+ min clean (A/B test 2026-12-04).
-# Use dev_20260403 (nasa/nos3 v1_07_06 prepare.sh, RF CommLink, #846) with the 1.7.6 cfg.
-FORTYTWO_GIT_COMMIT=nos3-main
+# dev_20260403 is what nasa/nos3 v1_07_06 pairs with its 1.7.6 cfg (scripts/cfg/prepare.sh;
+# RF CommLink for GENERIC_RADIO_42_PROVIDER, nasa/nos3#846). Do not use it with the 1.7.4 cfg:
+# there the sim clock hung (A/B test 2026-12-04); nos3-main is the 1.7.4 pairing.
+FORTYTWO_GIT_COMMIT=dev_20260403
 FORTYTWO_GIT_FOLDER=42
 FORTYTWO_STARTUP_FOLDER=NOS3InOut
 FORTYTWO_RECOMPILE=false
