@@ -41,10 +41,10 @@ switch to another ref; use `git fetch --depth 1 origin <ref> && git checkout FET
 
 | Branch / cfg | 42 ref | cryptolib | Result |
 |---|---|---|---|
-| `-works` (1.7.4 cfg) | `dev_20260403` (`eda252b`) | local override (busy loop, ~100% CPU) | clock hung after ~100 s, ~16.5 min |
-| `-works` (1.7.4 cfg) | `nos3-main` (`4ab8422`, 2025-07-08) | local override (busy loop) | 36.5 min clean - **pin on `-works`** |
-| `-1.7.6` (1.7.6 cfg) | `dev_20260403` | local override (busy loop) | clock hung after ~2 min 11 s |
-| `-1.7.6` (1.7.6 cfg) | `dev_20260403` | **upstream, blocking stdin (~0% CPU)** | **~30 min clean** (2026-12-04) - **pin on `-1.7.6`** |
+| `-1.7.4-works` (1.7.4 cfg) | `dev_20260403` (`eda252b`) | local override (busy loop, ~100% CPU) | clock hung after ~100 s, ~16.5 min |
+| `-1.7.4-works` (1.7.4 cfg) | `nos3-main` (`4ab8422`, 2025-07-08) | local override (busy loop) | 36.5 min clean - **pin on `-1.7.4-works`** |
+| `-1.7.6-works` (1.7.6 cfg) | `dev_20260403` | local override (busy loop) | clock hung after ~2 min 11 s |
+| `-1.7.6-works` (1.7.6 cfg) | `dev_20260403` | **upstream, blocking stdin (~0% CPU)** | **~30 min clean** (2026-12-04) - **pin on `-1.7.6-works`** |
 
 So far the hang has only appeared with both the new 42 and the cryptolib CPU spin; the old 42 tolerated the spin and the
 new 42 runs clean without it. Likely CPU/timing pressure on the lock-step tick hand-off (new 42 adds
