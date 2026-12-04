@@ -1,9 +1,9 @@
 ---
 name: fortytwo-vnc-image
-description: The 42 (fortytwo) image - noVNC remote-resize default, Dockerfile layer ordering so the 42 ref change doesn't re-download Julia, why Julia is required, and expected build times.
+description: The 42 (fortytwo) image - noVNC remote-resize default, Containerfile layer ordering so the 42 ref change doesn't re-download Julia, why Julia is required, and expected build times.
 ---
 
-# 42 / VNC image (`services/fortytwo/Dockerfile`)
+# 42 / VNC image (`services/fortytwo/Containerfile`)
 
 ## noVNC defaults
 

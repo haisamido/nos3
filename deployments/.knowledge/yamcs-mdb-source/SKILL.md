@@ -30,5 +30,5 @@ for f in $(docker exec nos3-m01-sc01-gsw sh -c 'grep -o "COMPONENT_DIR}/[a-z0-9_
 
 1. Bind-mount the checkout's `components/` read-only at `/home/nos3/builds/nos3/components` in
    `nos3-gsw` (recommended: always matches the merged release, no rebuild).
-2. Clone `nasa/nos3` at `NOS3_GIT_COMMIT` in `services/yamcs/Dockerfile` and point `COMPONENT_DIR` at it.
+2. Clone `nasa/nos3` at `NOS3_GIT_COMMIT` in `services/yamcs/Containerfile` and point `COMPONENT_DIR` at it.
 3. Rebuild `nos3-base` on the release and stop using `:dev`.

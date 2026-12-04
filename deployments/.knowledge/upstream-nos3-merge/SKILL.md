@@ -22,12 +22,12 @@ differs only in `deployments/` plus one `.gitignore` line.
 
 1. `scripts/cfg/prepare.sh` - the 42 ref upstream clones (`-b dev_20260403` at `v1_07_06`,
    set by `nasa/nos3@46a6ce11`, issue #846). Mirror it in `FORTYTWO_GIT_COMMIT` (`scripts/env.sh`)
-   and the `services/fortytwo/Dockerfile` `GIT_COMMIT` default.
+   and the `services/fortytwo/Containerfile` `GIT_COMMIT` default.
 2. `ivvitc/nos3-64` tag in upstream `scripts/env.sh` (`DBOX`) and `.github/workflows/build.yml`
    (`20261021` at `v1_07_06`). Set `NOS3_IMAGE_URI` in `scripts/env.sh` to match; it is the only
-   place: `services/fsw/Dockerfile` declares `ARG IMAGE_URI` with no default (compose passes it).
+   place: `services/fsw/Containerfile` declares `ARG IMAGE_URI` with no default (compose passes it).
 3. `components/cryptolib/support/standalone/standalone.{c,h}` - on the 1.7.6 branch upstream's file is
-   built unmodified (the local override and its `COPY` lines in `services/fsw/Dockerfile` were removed;
+   built unmodified (the local override and its `COPY` lines in `services/fsw/Containerfile` were removed;
    2026-12-04, see git history). Its prompt spam / CPU spin is avoided in `entrypoint2.sh` with
    `./support/standalone < <(tail -f /dev/null)`. On a bump, just confirm upstream's main loop still
    reads stdin and the TCP retry is still there (see `radio-cryptolib-link`).

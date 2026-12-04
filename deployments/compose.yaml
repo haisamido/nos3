@@ -7,7 +7,7 @@ services:
       - ./.env
     build:
       context: ./services/fortytwo
-      dockerfile: Dockerfile
+      dockerfile: Containerfile
       args:
         DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
         HTTPS_PROXY: ${HTTPS_PROXY}
@@ -67,7 +67,7 @@ services:
       - ./.env
     build:
       context: ./services/yamcs
-      dockerfile: Dockerfile
+      dockerfile: Containerfile
       args:
         DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
         HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
@@ -158,7 +158,7 @@ services:
       - ./.env
     build:
       context: ./services/fsw
-      dockerfile: Dockerfile
+      dockerfile: Containerfile
       args:
 
         DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}

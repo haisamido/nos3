@@ -6,7 +6,7 @@ description: Where each deployment image and cloned source comes from, which ref
 # Image provenance and pinning
 
 The diagram in `deployments/README.md` ("Image provenance") is the visual version of this page.
-Values come from `scripts/env.sh`, which override Dockerfile `ARG` defaults via `compose.yaml`.
+Values come from `scripts/env.sh`, which override Containerfile `ARG` defaults via `compose.yaml`.
 
 ## Built images
 
@@ -23,7 +23,7 @@ Branches and reused tags change upstream with no change here; a cache miss then 
 Seen so far:
 - **OpenSSL (2026-11):** `NOS3_GIT_COMMIT=dev` picked up `nasa/nos3@b6999ba1` (SpaceCOP, 2026-09-25),
   which added `find_package(OpenSSL REQUIRED)` to `cfg/nos3_defs/arch_build_custom.cmake`.
-  FSW build failed until `libssl-dev` was added to `services/fsw/Dockerfile`. Then pinned to `v1_07_06`.
+  FSW build failed until `libssl-dev` was added to `services/fsw/Containerfile`. Then pinned to `v1_07_06`.
 - **Open MCT:** `build:example:master` clones `nasa/openmct` master; see `openmct-staleness-error`.
 
 Pin to release tags (`v1_07_06`) or dated tags (`:20261021`). Both are only pinned by convention
