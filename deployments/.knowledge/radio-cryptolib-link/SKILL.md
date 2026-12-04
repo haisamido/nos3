@@ -1,6 +1,6 @@
 ---
 name: radio-cryptolib-link
-description: Diagnose YAMCS radio-in staying at 0 - the TC/TM path through cryptolib and the radio sim, the TCP startup race, the healthcheck false positive, the GENERIC_RADIO_42_PROVIDER / 42 CommLink dependency, and the commands to check each hop.
+description: Diagnose YAMCS link counts - what radio-in, radio-out, truth42-in and debug-in mean, radio-in stuck at 0 (cryptolib TCP startup race, healthcheck false positive, GENERIC_RADIO_42_PROVIDER / 42 CommLink, TO_ENABLE_OUTPUT), all links freezing together (sim clock hang with the new 42 on the 1.7.4 cfg), and the commands to check each hop.
 ---
 
 # Radio / cryptolib link (YAMCS `radio-in` = 0)
@@ -14,8 +14,20 @@ TM: nos-fsw --UDP 5011--> radio-sim --TCP 8011--> cryptolib --UDP 6011--> YAMCS 
 cryptolib (`./support/standalone`) and the radio sim run in one container,
 `nos3-<mission>-<sc>-radio-sim-cryptolib` (aliases `radio-sim`, `cryptolib`), started by
 `services/radio-sim/entrypoint2.sh`. cryptolib sends TM to `GSW_HOSTNAME` = `cosmos`, an alias of
-the YAMCS container. `radio-in` counts **telemetry arriving**, not commands; `radio-out` counts
-commands sent. The debug path (`debug-in` 5013 / `debug-out` 5012) bypasses all of this.
+the YAMCS container.
+
+| Link | Direction | Meaning | Its count proves |
+|---|---|---|---|
+| `radio-out` | TC, YAMCS -> SC (UDP 6010) | commands via cryptolib + radio | Yamcs **sent** it (UDP: not delivery; it counted while cryptolib was dead) |
+| `radio-in` | TM, SC -> YAMCS (UDP 6011) | FSW telemetry via radio + cryptolib | full downlink works; needs `/CFS/CMD/TO_ENABLE_OUTPUT` (sent by `task sidecar` at the end of `task up`) |
+| `truth42-in` | 42 -> YAMCS (UDP 5111) | simulated SC truth state via `truth42sim`; drives Yamcs simulation time | 42 + truth42sim run (independent of radio/cryptolib) |
+| `debug-out` / `debug-in` | TC / TM (5012 / 5013) | direct FSW path (TO_LAB), bypasses radio/cryptolib | FSW alive when radio path is down |
+
+Quick triage: `truth42-in` grows but `radio-in` doesn't -> radio downlink or TO output; nothing
+grows -> sim clock (see "Sim clock hang" below). Delivery of a command shows on the spacecraft side
+(e.g. FSW `***ADCS*** Changed mode to: N`, `/GENERIC_ADCS/GENERIC_ADCS_GNC/MODE`);
+`task adcs:set-mode MODE=N` checks `radio-out` +1 and prints what to look for.
+A stack started with plain `docker compose up` (no `task sidecar`) shows `radio-in` = 0 by design.
 
 ## Check each hop
 
@@ -46,20 +58,30 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
    connects to 4286 but never forwards. Needs 42 `dev_20260403` (`eda252b`; has
    `Inp_CommLink.txt`, CommLink in `42exec.c`/`42types.h`). Fallback: the old
    `GENERIC_RADIO_PROVIDER` block is still in the XML, commented out.
+4. **Sim clock hang (new 42 with 1.7.4 cfg).** All of `truth42-in`, `radio-in`, `debug-in` stop
+   together while Yamcs links stay `OK`. The time driver is alive but at 0 CPU with all threads in
+   `futex_do_wait` (lock-step tick hand-off waiting on a client); 42 and the sims idle waiting for
+   a tick; nothing crashed. Seen with 42 `dev_20260403` on the 1.7.4 cfg after ~100 s and ~16.5 min;
+   not seen with 42 `nos3-main` in 36.5 min. Recover with `task down && task up`. Checks:
+   `docker exec nos3-m01-sc01-nos-time-driver awk '{print $14+$15}' /proc/1/stat` twice (no change =
+   blocked); the time driver is a curses app, so `docker logs` timestamps lag the real stop.
+   Not the cause: `cam-sim`/`thruster-sim` (`<active>false</active>`, exit at start), `onair`
+   (`ModuleNotFoundError: numpy`).
 
 ## Test results so far
 
-| Repo commit | 42 | Radio provider | radio-in |
-|---|---|---|---|
-| `b75faeb9` (1.7.4 cfg) | `nos3-main` | `GENERIC_RADIO_PROVIDER` | > 0 |
-| `728a17ca` (1.7.6 cfg) | `nos3-main` | `GENERIC_RADIO_42_PROVIDER` | 0 |
-| `b75faeb9` + restart loop + 42 pin | `dev_20260403` | `GENERIC_RADIO_PROVIDER` | 2655 (no cryptolib restarts needed) |
-| `728a17ca` + restart loop + 42 pin | `dev_20260403` | `GENERIC_RADIO_42_PROVIDER` | **not yet tested** |
+| Repo commit | 42 | Radio provider | radio-in | Sim clock |
+|---|---|---|---|---|
+| `b75faeb9` (1.7.4 cfg) | `nos3-main` | `GENERIC_RADIO_PROVIDER` | > 0 | ok |
+| `728a17ca` (1.7.6 cfg) | `nos3-main` | `GENERIC_RADIO_42_PROVIDER` | 0 | - |
+| `b75faeb9` + restart loop + 42 pin | `dev_20260403` | `GENERIC_RADIO_PROVIDER` | 2655 | hung after ~100 s / ~16.5 min (2026-12-04) |
+| `3598be0d` (1.7.4 cfg) | `nos3-main` | `GENERIC_RADIO_PROVIDER` | 34k+ | 36.5 min clean (2026-12-04) |
+| `728a17ca` + restart loop | `dev_20260403` | `GENERIC_RADIO_42_PROVIDER` | **not yet tested** | **not yet tested** |
 
 ## Open items
 
 - Replace the stale `standalone.c` override with upstream's file plus a build-time patch that only
   removes the `printf(CRYPTO_PROMPT)` spam (same pattern as the noVNC patch). The override's main
-  loop is an empty `while`, so it likely spins a CPU core (not measured).
+  loop is an empty `while`: measured at ~100% CPU (one core) in `docker stats` (2026-12-04).
 - Restarting only the radio container is not enough: 42 does not accept a new radio connection on
   4286, so restart the whole stack (`docker compose ... down` / `up -d`).

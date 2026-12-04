@@ -130,8 +130,10 @@ MAVEN_SETTINGS_FILE=${MAVEN_SETTINGS_FILE}
 # 42 specific configurations
 FORTYTWO_DISPLAY=:1
 FORTYTWO_GIT_URL=https://github.com/nasa-itc/42.git
-# dev_20260403 matches nasa/nos3 v1_07_06 scripts/cfg/prepare.sh (RF CommLink support, nasa/nos3#846)
-FORTYTWO_GIT_COMMIT=dev_20260403
+# nos3-main pairs with this branch's 1.7.4 cfg/InOut: with dev_20260403 the sim clock hung
+# (stalls after ~100 s and ~16.5 min); nos3-main ran 36+ min clean (A/B test 2026-12-04).
+# Use dev_20260403 (nasa/nos3 v1_07_06 prepare.sh, RF CommLink, #846) with the 1.7.6 cfg.
+FORTYTWO_GIT_COMMIT=nos3-main
 FORTYTWO_GIT_FOLDER=42
 FORTYTWO_STARTUP_FOLDER=NOS3InOut
 FORTYTWO_RECOMPILE=false
