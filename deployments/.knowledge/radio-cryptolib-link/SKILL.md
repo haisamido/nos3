@@ -93,7 +93,7 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
 
 - Done on the 1.7.6 branch: upstream `standalone.c` built unmodified, `entrypoint2.sh` feeds it
   `< <(tail -f /dev/null)` so `fgets` blocks: ~0% CPU (was ~100% with the override), no prompt spam.
-  The override was moved to `services/fsw/TODELETE/` (unused, pending deletion).
+  The old override was deleted 2026-12-04 (in git history before that date).
 - `sidecar` should wait for (or retry until) the radio path is up; see failure mode 5.
 - YAMCS labels `/GENERIC_ADCS/GENERIC_ADCS_GNC/MODE` = 3 as `UNDEF`: upstream `generic_adcs.xtce`
   `MODE_Type` lacks `3=INERTIAL` (the command type has it). Report upstream.

@@ -27,8 +27,8 @@ differs only in `deployments/` plus one `.gitignore` line.
    (`20261021` at `v1_07_06`). Set `NOS3_IMAGE_URI` in `scripts/env.sh` to match; it is the only
    place: `services/fsw/Dockerfile` declares `ARG IMAGE_URI` with no default (compose passes it).
 3. `components/cryptolib/support/standalone/standalone.{c,h}` - on the 1.7.6 branch upstream's file is
-   built unmodified (the `COPY` of the local override in `services/fsw/Dockerfile` is commented out; the
-   override moved to `services/fsw/TODELETE/`, unused). Its prompt spam / CPU spin is avoided in `entrypoint2.sh` with
+   built unmodified (the local override and its `COPY` lines in `services/fsw/Dockerfile` were removed;
+   2026-12-04, see git history). Its prompt spam / CPU spin is avoided in `entrypoint2.sh` with
    `./support/standalone < <(tail -f /dev/null)`. On a bump, just confirm upstream's main loop still
    reads stdin and the TCP retry is still there (see `radio-cryptolib-link`).
 4. New config features in `cfg/sims/nos3-simulator.xml` and `cfg/InOut/` that need newer external

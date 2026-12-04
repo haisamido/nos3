@@ -98,12 +98,9 @@ WORKDIR /home/${NOS3_USER}/builds/nos3
 
 RUN chown -R ${NOS3_USER}:${NOS3_USER} /home/${NOS3_USER}
 
-# commented printf(CRYPTO_PROMPT) because it fills up volume while the cryptolib is running
-# Disabled 2026-12-04: build upstream v1_07_06 standalone.c/h instead; the prompt spam is
-# avoided by giving it a blocking stdin in services/radio-sim/entrypoint2.sh. The old override
-# was moved to services/fsw/TODELETE/ (pending deletion) and is no longer used.
-# COPY TODELETE/cryptolib/standalone/standalone.h ./components/cryptolib/support/standalone/standalone.h
-# COPY TODELETE/cryptolib/standalone/standalone.c ./components/cryptolib/support/standalone/standalone.c
+# cryptolib: upstream v1_07_06 support/standalone/standalone.c is built unmodified. Its prompt
+# spam / CPU spin is avoided by a blocking stdin in services/radio-sim/entrypoint2.sh. The former
+# local override (commented-out printf(CRYPTO_PROMPT)) was removed 2026-12-04; see git history.
 COPY scripts/cfg/prepare.sh                       ./scripts/cfg/prepare.sh
 
 RUN make -j6 clean
