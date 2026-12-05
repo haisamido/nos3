@@ -13,9 +13,15 @@ Values come from `scripts/env.sh`, which override Containerfile `ARG` defaults v
 | Image | FROM | Source cloned at build | Runs |
 |---|---|---|---|
 | `nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
-| `nos3-base-yamcs:dev` | `nos3-base-local:dev` (the FSW image, via `IMAGE_URI=${NOS3_IMAGE_LATEST}`; built after it) | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
-| `nos3-base-local:dev` | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
+| `nos3-base-yamcs:dev` | `nos3-base:dev` (the NOS3 image, via `IMAGE_URI=${NOS3_IMAGE_LATEST}`; built after it) | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
+| `nos3-base:dev` (built from `services/nos3-base/`; was `nos3-base-local:dev`) | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
 | `nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
+
+The `nos3-base:dev` image has no baked-in entrypoint (`CMD ["bash"]`); each service sets its own
+command. `nos3-fsw` runs upstream's `scripts/fsw/fsw_respawn.sh` (restarts `core-cpu1 -R PO` if it
+dies) with `working_dir` = FSW_DIR, after creating `data/{cam,evs,hk,inst}` and a 1 MB
+`data/dummy.txt` (upstream's `fsw_cfs_launch.sh` does that on the host). No `LD_LIBRARY_PATH` is
+needed: the cFS apps resolve their libraries without it (29 apps initialized, 0 load errors, 2026-12-05).
 
 Names above are the `LOCAL_BUILD=true` (default) names. They come from the Taskfile
 (`<registry>/<name>:<tag>`): `IMAGE_REGISTRY` is empty for `LOCAL_BUILD=true` and `ghcr.io/haisamido`
@@ -32,7 +38,7 @@ Branches and reused tags change upstream with no change here; a cache miss then 
 Seen so far:
 - **OpenSSL (2026-11):** `NOS3_GIT_COMMIT=dev` picked up `nasa/nos3@b6999ba1` (SpaceCOP, 2026-09-25),
   which added `find_package(OpenSSL REQUIRED)` to `cfg/nos3_defs/arch_build_custom.cmake`.
-  FSW build failed until `libssl-dev` was added to `services/fsw/Containerfile`. Then pinned to `v1_07_06`.
+  FSW build failed until `libssl-dev` was added to `services/nos3-base/Containerfile` (then `services/fsw/`). Then pinned to `v1_07_06`.
 - **Open MCT:** `build:example:master` clones `nasa/openmct` master; see `openmct-staleness-error`.
 
 Pin to release tags (`v1_07_06`) or dated tags (`:20261021`). Both are only pinned by convention
@@ -50,7 +56,8 @@ Pin to release tags (`v1_07_06`) or dated tags (`:20261021`). Both are only pinn
 - **Frozen:** `:dev` was last pushed 2025-08-20 from `1371a97` and contains `nasa/nos3` dev as of
   2025-08-08 (`9e69addf`, older than 1.7.4). Since `136272b` (2026-07-02) that repo's CI tags
   `BASE_IMAGE_TAG` instead (`:20260619`, which contains `nasa/nos3` 1.7.5 on `ivvitc/nos3-64:20260619`).
-- Its new Taskfile builds a local image named `nos3-base-local:<branch>`, which collides with this
-  repo's FSW image name `nos3-base-local:dev`.
+- Its new Taskfile builds a local image named `nos3-base-local:<branch>` (this repo's NOS3 image was
+  `nos3-base-local:dev` until 2026-12-05, now `nos3-base:dev`). With `LOCAL_BUILD=false` this repo's
+  NOS3 image would be named `ghcr.io/haisamido/nos3-base:dev` - the same as this frozen image.
 - Used by the 42 image only. YAMCS used it until 2026-12-05 (and read its MDB from the stale NOS3 tree
-  baked into it); YAMCS is now built FROM `nos3-base-local:dev`, see `yamcs-mdb-source`.
+  baked into it); YAMCS is now built FROM `nos3-base:dev`, see `yamcs-mdb-source`.

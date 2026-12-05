@@ -31,7 +31,7 @@ task: Available tasks for this project:
 * adcs:set-mode:                        Issue GENERIC_ADCS_SET_MODE_CC. MODE=0 PASSIVE, 1 BDOT (default), 2 SUNSAFE, 3 INERTIAL (FSW raw values); e.g. task adcs:set-mode MODE=2
 * docker:build:                         Build all images
 * docker:build:fortytwo:                Build fortytwo (42)
-* docker:build:fsw:                     Build nos3-base-local (fsw)
+* docker:build:fsw:                     Build nos3-base (FSW, sims, cryptolib, NOS Engine)
 * docker:build:openmct:                 Build openmct
 * docker:build:yamcs:                   Build yamcs
 * docker:ps:check:                      check docker ps for any exited|unhealthy|created|error containers

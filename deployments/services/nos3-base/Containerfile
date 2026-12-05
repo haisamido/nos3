@@ -1,3 +1,7 @@
+# nos3-base: the shared NOS3 image (FSW, all sims, cryptolib, NOS Engine, terminals), built from
+# nasa/nos3 at NOS3_GIT_COMMIT and tagged nos3-base:dev (NOS3_IMAGE_LATEST). Not to be confused
+# with ghcr.io/haisamido/nos3-base:dev, a separate image from another repo (still the 42 base),
+# which is also the name this image would get with LOCAL_BUILD=false.
 # ARG REGISTRY_HOST=ghcr.io
 # ARG IMAGE_USERNAME=haisamido
 # ARG IMAGE_NAME=nos3-64
@@ -102,10 +106,12 @@ RUN chown -R ${NOS3_USER}:${NOS3_USER} /home/${NOS3_USER}
 # cryptolib: upstream v1_07_06 support/standalone/standalone.c is built unmodified. Its prompt
 # spam / CPU spin is avoided by a blocking stdin in services/radio-sim/entrypoint2.sh. The former
 # local override (commented-out printf(CRYPTO_PROMPT)) was removed 2026-12-04; see git history.
-COPY scripts/cfg/prepare.sh                       ./scripts/cfg/prepare.sh
 
 RUN make -j6 clean
-RUN make -j6 prep
+# Instead of `make prep`: upstream scripts/cfg/prepare.sh sets up a developer host (docker pull,
+# builds 42 in a container, pip installs) and does not belong in an image build. The only part
+# needed here is the per-user NOS3 directory.
+RUN mkdir -p /home/${NOS3_USER}/.nos3/42
 RUN make -j6 config
 RUN make -j6 build-cryptolib
 
@@ -118,6 +124,6 @@ RUN make -j6 build-sim
 #------------------------------------------------------------------------------
 RUN ./scripts/gsw/gsw_${GSW_SOFTWARE}_build.sh
 
-COPY entrypoint.sh /entrypoint.sh
-
-CMD ["/entrypoint.sh"]
+# No entrypoint is baked in: this image is shared by FSW, the sims, cryptolib and NOS Engine, and
+# each compose service sets its own command (nos3-fsw runs upstream scripts/fsw/fsw_respawn.sh).
+CMD ["bash"]

@@ -36,7 +36,9 @@ vars:
   FORTYTWO_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-fortytwo:{{.IMAGE_TAG}}'
   YAMCS_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-yamcs:{{.IMAGE_TAG}}'
   OPENMCT_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-openmct:{{.IMAGE_TAG}}'
-  NOS3_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-local:{{.IMAGE_TAG}}'
+  # NOTE: with LOCAL_BUILD=false this is ghcr.io/haisamido/nos3-base:dev, the same name as the frozen
+  # image from the separate haisamido/nos3-base repo (still the 42 base). Resolve before publishing.
+  NOS3_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base:{{.IMAGE_TAG}}'
 
   YAMCS_HOST_PORT: '{{.YAMCS_HOST_PORT | default "8090"}}'
   OPENMCT_HOST_PORT: '{{.OPENMCT_HOST_PORT | default "9000"}}'
@@ -175,7 +177,7 @@ tasks:
     silent: true
 
   docker:build:fsw:
-    desc: Build nos3-base-local (fsw)
+    desc: Build nos3-base (FSW, sims, cryptolib, NOS Engine)
     deps:
       - env:create
       - set-permissions

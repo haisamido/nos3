@@ -1,7 +1,7 @@
 # Base = the NOS3 FSW/sims image, so Java 17, Maven and COMPONENT_DIR's XTCE come from the same
 # NOS3 release the FSW is built from. compose passes IMAGE_URI=${NOS3_IMAGE_LATEST}; the default
 # is the locally built name, for a plain docker build.
-ARG IMAGE_URI=nos3-base-local:dev
+ARG IMAGE_URI=nos3-base:dev
 
 #------------------------------------------------------------------------------
 ARG GIT_URL=https://github.com/nasa-itc/yamcs-nos3

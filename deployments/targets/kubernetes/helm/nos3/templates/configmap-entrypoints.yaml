@@ -56,7 +56,7 @@ data:
 
     tail -f /dev/null
 
-  {{- /* ── FSW entrypoint (from services/fsw/entrypoint.sh) ── */}}
+  {{- /* ── FSW entrypoint (was services/fsw/entrypoint.sh; compose now runs upstream scripts/fsw/fsw_respawn.sh) ── */}}
   entrypoint-fsw.sh: |
     #!/bin/bash
 

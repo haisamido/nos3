@@ -82,7 +82,7 @@ services:
         GIT_URL: ${YAMCS_GIT_URL}
         GIT_COMMIT: ${YAMCS_GIT_COMMIT}
         # Base = the NOS3 FSW/sims image built by nos3-fsw (task docker:build builds it first)
-        IMAGE_URI: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+        IMAGE_URI: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     healthcheck:
       test: ["CMD-SHELL", "curl http://${YAMCS_HOST}:${YAMCS_PORT}/api"]
       interval: 10s
@@ -126,7 +126,7 @@ services:
       mission-network:
 
   nos3-onair:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -155,11 +155,11 @@ services:
       mission-network:
 
   nos3-fsw:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     build:
-      context: ./services/fsw
+      context: ./services/nos3-base
       dockerfile: Containerfile
       args:
 
@@ -193,10 +193,17 @@ services:
         condition: service_healthy
     container_name: ${COMPOSE_PROJECT_NAME}-fsw
     hostname: ${COMPOSE_PROJECT_NAME}-fsw
-    working_dir: /home/nos3/builds/nos3/
-    volumes:
-      - ${PWD}/services/fsw/entrypoint.sh:/entrypoint.sh
-    command: "/entrypoint.sh"
+    working_dir: /home/nos3/builds/nos3/fsw/build/exe/cpu1
+    # Upstream NOS3's own FSW start: scripts/fsw/fsw_respawn.sh (in the image) runs core-cpu1 -R PO
+    # from FSW_DIR (= working_dir) and restarts it if it dies. The data folders and 1 MB dummy file are
+    # created first, as upstream's scripts/fsw/fsw_cfs_launch.sh does on the host before starting the FSW.
+    command:
+      - bash
+      - -c
+      - >-
+        mkdir -p data/{cam,evs,hk,inst} &&
+        echo 1234567890 > data/dummy.txt && truncate -s 1M data/dummy.txt &&
+        exec /home/nos3/builds/nos3/scripts/fsw/fsw_respawn.sh
     sysctls:
       fs.mqueue.msg_max: 10000
     ulimits:
@@ -219,7 +226,7 @@ services:
       mission-network:
 
   nos3-nos-engine-server:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -252,7 +259,7 @@ services:
       mission-network:
 
   nos3-truth42sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -284,7 +291,7 @@ services:
       mission-network:
 
   nos3-nos-terminal:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -309,7 +316,7 @@ services:
       mission-network:
 
   nos3-nos-udp-terminal:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -334,7 +341,7 @@ services:
       mission-network:
 
   nos3-nos-sim-bridge:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -359,7 +366,7 @@ services:
       mission-network:
 
   nos3-camsim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -388,7 +395,7 @@ services:
       mission-network:
 
   nos3-css-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -416,7 +423,7 @@ services:
       mission-network:
 
   nos3-eps-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -447,7 +454,7 @@ services:
       mission-network:
 
   nos3-fss-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -476,7 +483,7 @@ services:
       mission-network:
 
   nos3-gps-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -505,7 +512,7 @@ services:
       mission-network:
 
   nos3-imu-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -534,7 +541,7 @@ services:
       mission-network:
 
   nos3-mag-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -563,7 +570,7 @@ services:
       mission-network:
 
   nos3-rw-sim0:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -592,7 +599,7 @@ services:
       mission-network:
 
   nos3-rw-sim1:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -621,7 +628,7 @@ services:
       mission-network:
 
   nos3-rw-sim2:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -678,7 +685,7 @@ services:
   #     mission-network:
 
 #   nos3-cryptolib:
-#     image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+#     image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
 #     env_file:
 #       - ./.env
 #     attach: true
@@ -707,7 +714,7 @@ services:
 #       mission-network:
 
   nos3-radio-sim-cryptolib:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -742,7 +749,7 @@ services:
       mission-network:
 
   nos3-sample-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -769,7 +776,7 @@ services:
       mission-network:
 
   nos3-startrk-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -796,7 +803,7 @@ services:
       mission-network:
 
   nos3-thruster-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -823,7 +830,7 @@ services:
       mission-network:
 
   nos3-torquer-sim:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
@@ -851,7 +858,7 @@ services:
       mission-network:
 
   nos3-time:
-    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true

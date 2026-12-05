@@ -16,8 +16,6 @@
 pkill -f fsw_respawn.sh || true
 pkill -f core-cpu1 || true
 
-export LD_LIBRARY_PATH=${FSW_DIR}/cf/:${LD_LIBRARY_PATH}
-
 mkdir -p $FSW_DIR/data
 mkdir -p $FSW_DIR/data/cam
 mkdir -p $FSW_DIR/data/evs
