@@ -7,7 +7,7 @@ description: Checklist for merging a nasa/nos3 release into this fork or bumping
 
 ## Why the local checkout matters at runtime
 
-The FSW image builds `nasa/nos3` from GitHub at `NOS3_GIT_COMMIT`, but `task up` runs
+The FSW image builds `nasa/nos3` from GitHub at `NOS3_GIT_COMMIT`, but `task docker:up` runs
 `nos3:config` on **this** checkout's `cfg/` and the containers bind-mount the generated files:
 `cfg/build/sims/nos3-simulator.xml` (all sims), `cfg/build/InOut/` and `Inp_*.txt` (42),
 `nos_engine_server_config.json`. So binaries come from the image, config from the local checkout.
@@ -35,5 +35,5 @@ differs only in `deployments/` plus one `.gitignore` line.
    components (e.g. `GENERIC_RADIO_42_PROVIDER` needs a CommLink-capable 42).
 5. Pin to the release tag (`v1_07_06`), not `main`/`dev`. At 2026-12 `main`, `dev` and `v1_07_06`
    had identical trees, but branches move.
-6. After `task up`, `cfg/nos3-mission.xml` is rewritten (start-time, gsw); don't commit it
+6. After `task docker:up`, `cfg/nos3-mission.xml` is rewritten (start-time, gsw); don't commit it
    (`git restore cfg/nos3-mission.xml`).

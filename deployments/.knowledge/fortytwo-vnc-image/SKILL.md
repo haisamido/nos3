@@ -44,11 +44,13 @@ switch to another ref; use `git fetch --depth 1 origin <ref> && git checkout FET
 | `-1.7.4-works` (1.7.4 cfg) | `dev_20260403` (`eda252b`) | local override (busy loop, ~100% CPU) | clock hung after ~100 s, ~16.5 min |
 | `-1.7.4-works` (1.7.4 cfg) | `nos3-main` (`4ab8422`, 2025-07-08) | local override (busy loop) | 36.5 min clean - **pin on `-1.7.4-works`** |
 | `-1.7.6-works` (1.7.6 cfg) | `dev_20260403` | local override (busy loop) | clock hung after ~2 min 11 s |
-| `-1.7.6-works` (1.7.6 cfg) | `dev_20260403` | **upstream, blocking stdin (~0% CPU)** | **~30 min clean** (2026-12-04) - **pin on `-1.7.6-works`** |
+| `-1.7.6-works` (1.7.6 cfg) | `dev_20260403` | **upstream, blocking stdin (~0% CPU)** | **~30 min clean** (2026-12-04), then clean restarts - **pin on `-1.7.6-works`** |
+| `-1.7.6-works` (1.7.6 cfg) | `dev_20260403` | upstream (~1.6% CPU) | clock hung within seconds of startup (2026-12-05; run had an unused `LOCAL_BUILD` line in `.env`, since reverted; next run clean) |
 
-So far the hang has only appeared with both the new 42 and the cryptolib CPU spin; the old 42 tolerated the spin and the
-new 42 runs clean without it. Likely CPU/timing pressure on the lock-step tick hand-off (new 42 adds
-`CommLinkPerformance()` per step and changed `42gl.c`), but that mechanism is inferred, not measured.
+The hang is intermittent and its cause is not established. Removing the cryptolib spin was followed by
+clean runs, but one hang has since occurred without the spin (see `radio-cryptolib-link` failure mode 4,
+which also notes a late-starting `thruster-sim` as a candidate startup trigger). The new 42 adds
+`CommLinkPerformance()` per step and changed `42gl.c`; any link to the hang is inferred, not measured.
 `dev_20260403` is what upstream `v1_07_06` pairs (`prepare.sh`, CommLink for `GENERIC_RADIO_42_PROVIDER`,
 #846); it is a tag on the same commit as branch `nos3-dev`. With graphics on, 42 runs `SimStep()` from
 the GLUT idle callback (`42exec.c` `HandoffToGui`), so a graphics stall would also stop ticks; the

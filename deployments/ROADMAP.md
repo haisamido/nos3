@@ -38,7 +38,7 @@ Effort: **S** = under an hour, **M** = about half a day, **L** = a day or more.
 | 3.1 | Make `task sidecar` wait for the radio path, or retry `TO_ENABLE_OUTPUT` until `radio-in` > 0. | On 1.7.6 the enable command can reach cryptolib before it is connected to the radio sim and be dropped (`radio-out` still counts it). | S |
 | 3.2 | Real healthchecks per service (FSW: `core-cpu1` and TO enabled; radio: 8010 bound and connected; 42: 4286 listening) used in `depends_on: condition: service_healthy`. | A `pgrep` healthcheck matched itself and reported a dead cryptolib as healthy; services started before their dependencies were ready. | M |
 | 3.3 | Sim-clock watchdog: detect a time-driver stall (0 CPU, all link counts flat) and alert or restart. | Intermittent NOS Engine lock-step hang (seen with 42 `dev_20260403` under CPU pressure). | M |
-| 3.4 | Fix or gate services that exit at startup: `onair` (`ModuleNotFoundError: numpy`), `cam-sim`/`thruster-sim` when inactive. Use compose `profiles:` for optional services. | Noise in `task check-docker-ps`; wasted containers. | S |
+| 3.4 | Fix or gate services that exit at startup: `onair` (`ModuleNotFoundError: numpy`), `cam-sim`/`thruster-sim` when inactive. Use compose `profiles:` for optional services. | Noise in `task docker:ps:check`; wasted containers. | S |
 | 3.5 | Resource limits (`cpus`, `mem_limit`) for 42 and YAMCS; decide on 42 graphics (Map window off, or `Graphics Front End? FALSE` for headless runs). | 42 used ~127% CPU on software OpenGL (llvmpipe); Docker Desktop hung once. | S |
 | 3.6 | Report root causes upstream: `generic_adcs.xtce` `MODE_Type` lacks `3=INERTIAL`; Open MCT staleness race; `spacecop-ce` Makefile `$$(COVERAGEDIR)`; new 42's hang under CPU pressure. | Avoid carrying local workarounds indefinitely. | S each |
 
@@ -58,7 +58,7 @@ Effort: **S** = under an hour, **M** = about half a day, **L** = a day or more.
 |---|---|---|---|
 | 5.1 | `task test:smoke`: up; N minutes without a stall; `radio-in` growing; `adcs:set-mode` verified; cryptolib CPU below a threshold; down. | Codifies the manual acceptance checks. | M |
 | 5.2 | `task check:upstream-pins`: compare deployment pins and overrides with the checkout's upstream files; fail on drift. | Automates the merge checklist in `.knowledge/upstream-nos3-merge`. | S |
-| 5.3 | CI (GitHub Actions): Containerfile lint (`docker buildx build --check`), `docker compose config`, `bash -n` on scripts, `check:upstream-pins`; nightly smoke test against upstream `dev` for early warning. | Catch breakage before `task up` does. | M–L |
+| 5.3 | CI (GitHub Actions): Containerfile lint (`docker buildx build --check`), `docker compose config`, `bash -n` on scripts, `check:upstream-pins`; nightly smoke test against upstream `dev` for early warning. | Catch breakage before `task docker:up` does. | M–L |
 | 5.4 | Re-test `nos3#772-docker-compose-1.7.4-works` periodically, or retire it once 1.7.6 has a longer track record. | An unexercised fallback rots. | S |
 
 ## 6. Extensible: more spacecraft, ground software, platforms

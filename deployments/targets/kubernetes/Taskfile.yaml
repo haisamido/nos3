@@ -76,7 +76,7 @@ tasks:
 # ─────────────────────────────────────────────────
 
   up:
-    desc: Bring up nos3 on Kubernetes (k8s equivalent of 'task up')
+    desc: Bring up nos3 on Kubernetes (k8s equivalent of 'task docker:up')
     preconditions:
       - sh: test -f {{.ENVIRO_FILE}}
         msg: ".env not found at {{.ENVIRO_FILE}}. Run 'task env:generate' first."
@@ -89,7 +89,7 @@ tasks:
     silent: true
 
   down:
-    desc: Bring down nos3 from Kubernetes (k8s equivalent of 'task down')
+    desc: Bring down nos3 from Kubernetes (k8s equivalent of 'task docker:down')
     cmds:
       - task: delete:kustomization
     silent: true
@@ -904,9 +904,9 @@ tasks:
 # ─────────────────────────────────────────────────
 
   helm:build:
-    desc: Build all container images (delegates to main 'task build')
+    desc: Build all container images (delegates to main 'task docker:build')
     cmds:
-      - task -d . build
+      - task -d . docker:build
     silent: true
 
 # ─────────────────────────────────────────────────

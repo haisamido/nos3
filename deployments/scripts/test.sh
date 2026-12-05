@@ -1,13 +1,13 @@
 #! /usr/bin/env bash
 
 task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms1 FORTYTWO_HOST_PORT=30090 YAMCS_HOST_PORT=8090  OPENMCT_HOST_PORT=9000;
-  task up
+  task docker:up
 
 task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms2 FORTYTWO_HOST_PORT=30091 YAMCS_HOST_PORT=8091  OPENMCT_HOST_PORT=9001;
-  task up
+  task docker:up
 
 task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms3 FORTYTWO_HOST_PORT=30092 YAMCS_HOST_PORT=8092  OPENMCT_HOST_PORT=9002;
-  task up
+  task docker:up
 
 # Helm Chart stuff
 
@@ -15,7 +15,7 @@ task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms3 FORTYTWO_H
 cd ./deployments
 
 # Build necessary images once
-task build
+task docker:build
 
 # Note the below varying SPACECRAFT and PORT values
 
@@ -25,12 +25,12 @@ task build
 task generate:env \
   PROJECT=nos3 MISSION=m01 SPACECRAFT=sc01 \
   FORTYTWO_HOST_PORT=10081 YAMCS_HOST_PORT=18091 OPENMCT_HOST_PORT=19001 && \
-  task up
+  task docker:up
 
 task generate:env \
   PROJECT=nos3 MISSION=m01 SPACECRAFT=sc02 \
   FORTYTWO_HOST_PORT=10082 YAMCS_HOST_PORT=18092 OPENMCT_HOST_PORT=19002 && \
-  task up
+  task docker:up
 #------------------------------------------------------------------------
 
 #------------------------------------------------------------------------
@@ -111,7 +111,7 @@ do
         FORTYTWO_HOST_PORT=${FORTYTWO_HOST_PORT} \
         YAMCS_HOST_PORT=${YAMCS_HOST_PORT} \
         OPENMCT_HOST_PORT=${OPENMCT_HOST_PORT} 
-        #&& task up
+        #&& task docker:up
 
     done
 

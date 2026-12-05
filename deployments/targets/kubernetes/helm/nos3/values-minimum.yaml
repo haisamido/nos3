@@ -1,5 +1,5 @@
 # NOS3 Minimum Profile
-# Matches the 'up-minimum' task from the Docker Compose Taskfile.
+# Matches the 'docker:up:minimum' task from the Docker Compose Taskfile.
 # Deploys only core services + essential simulators.
 #
 # Usage: helm install nos3 ./nos3 -f values-minimum.yaml

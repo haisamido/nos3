@@ -13,7 +13,7 @@ so the files can be read by people or loaded as skills.
 | [yamcs-mdb-source](yamcs-mdb-source/SKILL.md) | YAMCS decodes telemetry wrongly, or command/telemetry definitions seem out of date |
 | [openmct-staleness-error](openmct-staleness-error/SKILL.md) | Open MCT shows `Cannot read properties of undefined (reading 'stalenessUtils')` |
 | [fortytwo-vnc-image](fortytwo-vnc-image/SKILL.md) | Changing the 42 image, its noVNC defaults, or the build takes very long (Julia) |
-| [docker-desktop-troubleshooting](docker-desktop-troubleshooting/SKILL.md) | `task up` appears stuck, or pulls fail with `EOF` / auth errors |
+| [docker-desktop-troubleshooting](docker-desktop-troubleshooting/SKILL.md) | `task docker:up` appears stuck, or pulls fail with `EOF` / auth errors |
 
 Conventions:
 - State facts with the evidence (file, commit, command) so they can be re-checked; mark anything unverified.

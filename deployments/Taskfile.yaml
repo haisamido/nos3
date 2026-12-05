@@ -15,6 +15,11 @@ vars:
   COMPOSE_PROJECT_NAME: '{{.PROJECT}}-{{.MISSION}}-{{.SPACECRAFT}}'
   SC_ENVIRO: '{{.SC_ENVIRO | default "sim"}}'
 
+  # LOCAL_BUILD=true (default): build images locally from the Containerfiles
+  # LOCAL_BUILD=false:           pull pre-built images from a registry (not wired up yet)
+  #   Example: task docker:up LOCAL_BUILD=false
+  LOCAL_BUILD: '{{.LOCAL_BUILD | default "true"}}'
+
   YAMCS_HOST_PORT: '{{.YAMCS_HOST_PORT | default "8090"}}'
   OPENMCT_HOST_PORT: '{{.OPENMCT_HOST_PORT | default "9000"}}'
   FORTYTWO_HOST_PORT: '{{.FORTYTWO_HOST_PORT | default "30090"}}'
@@ -110,11 +115,11 @@ tasks:
         {{.ENVIRO_SCRIPT}} > ${ENV_PATH}/${ENV_SHELL}.env
 
         cp ${ENV_PATH}/${ENV_SHELL}.env .env
-      - task: up
+      - task: docker:up
 
     silent: true
 
-  build-fortytwo:
+  docker:build:fortytwo:
     desc: Build fortytwo (42)
     deps:
       - env:create
@@ -125,7 +130,7 @@ tasks:
           {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-fortytwo
     silent: true
 
-  build-yamcs:
+  docker:build:yamcs:
     desc: Build yamcs
     deps:
       - env:create
@@ -137,7 +142,7 @@ tasks:
           {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-gsw
     silent: true
 
-  build-openmct:
+  docker:build:openmct:
     desc: Build openmct
     deps:
       - env:create
@@ -149,7 +154,7 @@ tasks:
           {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-openmct
     silent: true
 
-  build-fsw:
+  docker:build:fsw:
     desc: Build nos3-base-local (fsw)
     deps:
       - env:create
@@ -160,7 +165,8 @@ tasks:
           {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-fsw
     silent: true
 
-  build:
+  docker:build:
+    aliases: [docker:build:all]
     desc: Build all images
     deps:
       - env:create
@@ -197,7 +203,8 @@ tasks:
       - find ${HOME}/.nos3/ -type f -name '*.xml' -exec chmod 666 {} \; # Make sure all .xml files are world readable
     silent: true
 
-  up:
+  docker:up:
+    aliases: [docker:start]
     desc: Bring up nos3 in detached state
     # env:
     #   PROJECT: '{{.PROJECT}}'
@@ -228,7 +235,7 @@ tasks:
     cmds:
       - task: submodule-update
       - task: env:generate
-      - task: build
+      - task: docker:build
       - task: config-nos3-mission
       - task: nos3:config
       - task: set-permissions
@@ -240,24 +247,36 @@ tasks:
       - sleep 5
       - task: sidecar
       - task: info-services
-      - task: check-docker-ps
+      - task: docker:ps:check
       - task: datacount
       - task: services:message
     silent: true
 
-  down:
+  docker:down:
+    aliases: [docker:stop]
     desc: Bring down nos3
     cmds:
       - |
         {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} --project-name {{.COMPOSE_PROJECT_NAME}} down --remove-orphans || true
     silent: true
 
-  up-minimum:
+  docker:doitall:
+    aliases: [docker:restart:all]
+    desc: Do it all - docker:down, then docker:up (generate .env, build, configure, start, sidecar, checks)
+    cmds:
+      # No named volumes or registry pulls yet (see ROADMAP.md 'pull pre-built images'); Yamcs data
+      # lives in its container, so down + up is a full clean restart.
+      - task: docker:down
+      - task: docker:up
+    silent: true
+
+  docker:up:minimum:
+    aliases: [docker:start:minimum]
     desc: Bring up nos3 (minimum) in detached state
     deps:
-      - down
+      - docker:down
       - env:create
-      - build
+      - docker:build
       - config-nos3-mission
       - nos3:config
       - set-permissions
@@ -283,7 +302,7 @@ tasks:
       - task check-service-ready SERVICE_HOST=${YAMCS_HOST} SERVICE_PORT=${YAMCS_HOST_PORT}
       - task sidecar
       - task info-services
-      - task check-docker-ps
+      - task docker:ps:check
     silent: true
 
   adcs:set-mode:
@@ -300,10 +319,10 @@ tasks:
       - '{{.SCRIPTS_DIR}}/sidecar.sh -s {{.YAMCS_HOST}} -p {{.YAMCS_HOST_PORT}} -c "/CFS/CMD/TO_ENABLE_OUTPUT"'
     silent: true
 
-  clean-containers:
+  docker:clean:
     desc: clean images, cache, volumes, and networks
     deps:
-      - down
+      - docker:down
     cmds:
       - yes | {{.CONTAINER_BIN}} image prune --filter "dangling=true"
       - yes | {{.CONTAINER_BIN}} system prune -a
@@ -322,7 +341,7 @@ tasks:
         fi
     silent: true
 
-  check-docker-ps:
+  docker:ps:check:
     desc: check docker ps for any exited|unhealthy|created|error containers
     cmds:
       - |
@@ -361,10 +380,10 @@ tasks:
         echo "Service http://{{.SERVICE_HOST}}:{{.SERVICE_PORT}}/api is ready!"
     silent: true
 
-  purge-containers:
+  docker:purge:
     desc: 'WARNING: purge docker/podman images, cache, volumes, and networks'
     deps:
-      - down
+      - docker:down
     cmds:
       - yes | {{.CONTAINER_BIN}} image prune --filter "dangling=true" || true
       - yes | {{.CONTAINER_BIN}} system prune -a || true
@@ -462,7 +481,7 @@ tasks:
       - task env:generate
     silent: true
 
-  install-lazydocker:
+  docker:install:lazydocker:
     desc: Install lazydocker CLI tool (to view logs, etc)
     cmds:
       - |
@@ -549,7 +568,7 @@ tasks:
   nos3:clean:
     desc: clean nos3 configuration
     deps:
-      - down
+      - docker:down
     cmds:
       - cd ../ && make clean
     silent: true
@@ -557,7 +576,7 @@ tasks:
   nos3:uninstall:
     desc: uninstall nos3 items
     deps:
-      - down
+      - docker:down
       - nos3:clean
     cmds:
       - cd ../ && make uninstall

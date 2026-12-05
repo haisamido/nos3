@@ -29,29 +29,30 @@ returns:
 ```bash
 task: Available tasks for this project:
 * adcs:set-mode:                        Issue GENERIC_ADCS_SET_MODE_CC. MODE=0 PASSIVE, 1 BDOT (default), 2 SUNSAFE, 3 INERTIAL (FSW raw values); e.g. task adcs:set-mode MODE=2
-* build:                                Build all containers
-* build-fortytwo:                       Build fortytwo (42)
-* build-fsw:                            Build nos3-base-local (fsw)
-* build-openmct:                        Build openmct
-* build-yamcs:                          Build yamcs
-* check-docker-ps:                      check docker ps for any exited|unhealthy|created|error containers
+* docker:build:                         Build all images
+* docker:build:fortytwo:                Build fortytwo (42)
+* docker:build:fsw:                     Build nos3-base-local (fsw)
+* docker:build:openmct:                 Build openmct
+* docker:build:yamcs:                   Build yamcs
+* docker:ps:check:                      check docker ps for any exited|unhealthy|created|error containers
 * check-service-ready:                  wait for a service to be ready on a given port
 * clean:                                clean nos3 configuration
-* clean-containers:                     clean images, cache, volumes, and networks
+* docker:clean:                         clean images, cache, volumes, and networks
 * config:                               configure nos3 by running config.sh
 * config-nos3-mission:                  configure nos3-mission.xml to set start-time
 * default:                              Shows this help message
-* down:                                 Bring down nos3
+* docker:down:                          Bring down nos3   (alias: docker:stop)
+* docker:doitall:                       docker:down, then docker:up   (alias: docker:restart:all)
 * env-create:                           Create .env file from env.sh script
 * info-services:                        info on accessing various services
-* install-lazydocker:                   Install lazydocker CLI tool (to view logs, etc)
-* purge-containers:                     WARNING: purge docker/podman images, cache, volumes, and networks
+* docker:install:lazydocker:            Install lazydocker CLI tool (to view logs, etc)
+* docker:purge:                         WARNING: purge docker/podman images, cache, volumes, and networks
 * set-permissions:                      set filesystem permissions, needed for restricted accounts
 * setup-maven:                          Setup maven settings.xml with proxy info-services
 * sidecar:                              Run sidecar to enable output
 * submodule-update:                     sync and update git submodules
-* up:                                   Bring up nos3 in detached state
-* up-minimum:                           Bring up nos3 (minimum) in detached state
+* docker:up:                            Bring up nos3 in detached state   (alias: docker:start)
+* docker:up:minimum:                    Bring up nos3 (minimum) in detached state
 * k8s:apply:deployment:                 apply nos3 kubernetes deployment(s)
 * k8s:apply:ingress:nginx:              apply ingress-nginx for nos3 kubernetes
 * k8s:apply:kustomization:              Apply kustomization to the namespace
@@ -84,7 +85,7 @@ task: Available tasks for this project:
 ## Run - which actually also runs `task submodule-update`
 
 ```bash
-task up
+task docker:up
 
 ```
 

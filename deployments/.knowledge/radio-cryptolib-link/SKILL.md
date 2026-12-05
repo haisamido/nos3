@@ -19,7 +19,7 @@ the YAMCS container.
 | Link | Direction | Meaning | Its count proves |
 |---|---|---|---|
 | `radio-out` | TC, YAMCS -> SC (UDP 6010) | commands via cryptolib + radio | Yamcs **sent** it (UDP: not delivery; it counted while cryptolib was dead) |
-| `radio-in` | TM, SC -> YAMCS (UDP 6011) | FSW telemetry via radio + cryptolib | full downlink works; needs `/CFS/CMD/TO_ENABLE_OUTPUT` (sent by `task sidecar` at the end of `task up`) |
+| `radio-in` | TM, SC -> YAMCS (UDP 6011) | FSW telemetry via radio + cryptolib | full downlink works; needs `/CFS/CMD/TO_ENABLE_OUTPUT` (sent by `task sidecar` at the end of `task docker:up`) |
 | `truth42-in` | 42 -> YAMCS (UDP 5111) | simulated SC truth state via `truth42sim`; drives Yamcs simulation time | 42 + truth42sim run (independent of radio/cryptolib) |
 | `debug-out` / `debug-in` | TC / TM (5012 / 5013) | direct FSW path (TO_LAB), bypasses radio/cryptolib | FSW alive when radio path is down |
 
@@ -59,19 +59,26 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
    connects to 4286 but never forwards. Needs 42 `dev_20260403` (`eda252b`; has
    `Inp_CommLink.txt`, CommLink in `42exec.c`/`42types.h`). Fallback: the old
    `GENERIC_RADIO_PROVIDER` block is still in the XML, commented out.
-4. **Sim clock hang (new 42 + cryptolib CPU spin).** All of `truth42-in`, `radio-in`, `debug-in` stop
+4. **Sim clock hang (intermittent; cause not yet established).** All of `truth42-in`, `radio-in`, `debug-in` stop
    together while Yamcs links stay `OK`. The time driver is alive but at 0 CPU with all threads in
    `futex_do_wait` (lock-step tick hand-off waiting on a client); 42 and the sims idle waiting for
    a tick; nothing crashed. Seen with 42 `dev_20260403` while the cryptolib override busy-looped
    (~100% CPU) - 1.7.4 cfg after ~100 s and ~16.5 min, 1.7.6 cfg after ~2 min; not seen with 42
    `nos3-main` (same spin) in 36.5 min, nor with `dev_20260403` + upstream cryptolib (~0% CPU) in ~30 min.
-   See `fortytwo-vnc-image` for the table. Recover with `task down && task up`. Checks:
+   See `fortytwo-vnc-image` for the table. Recover with `task docker:down && task docker:up`. Checks:
    `docker exec nos3-m01-sc01-nos-time-driver awk '{print $14+$15}' /proc/1/stat` twice (no change =
    blocked); the time driver is a curses app, so `docker logs` timestamps lag the real stop.
    Not the cause: `cam-sim`/`thruster-sim` (`<active>false</active>`, exit at start), `onair`
    (`ModuleNotFoundError: numpy`).
+   2026-12-05, 1.7.6 cfg, 42 `dev_20260403`, upstream cryptolib (~1.6% CPU): froze within seconds
+   of startup (time driver output stopped 11:32:34; `truth42-in`=1). That run also had a
+   `LOCAL_BUILD=true` line in `.env` (unused by any program; since reverted) and the next run without
+   it was clean. Also observed in that run: on 1.7.6 `thruster-sim` is active and 42 serves it on 4280
+   (`Thruster IPC: RX, SERVER`), but compose starts it only after `nos3-fortytwo` *and* `nos3-fsw` are
+   healthy, so it started at 11:32:45 and needed 6 retries to connect - after the clock had stopped.
+   A late 42 IPC client during startup is a candidate trigger (not proven).
 
-5. **`TO_ENABLE_OUTPUT` sent before the radio path is up (1.7.6).** `task up` runs `sidecar` once, as
+5. **`TO_ENABLE_OUTPUT` sent before the radio path is up (1.7.6).** `task docker:up` runs `sidecar` once, as
    soon as Yamcs is ready. On 1.7.6 the radio path waits for 42's CommLink (4286) and the cryptolib
    connect, so `sidecar`'s command can reach a cryptolib not yet connected to the radio and be dropped
    (`radio-out` still counts it). Symptom: FSW logs only `TO_LAB_APP ... telemetry output enabled`.

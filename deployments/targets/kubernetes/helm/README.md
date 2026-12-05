@@ -322,7 +322,7 @@ helm upgrade nos3-m01-sc01 ./deployments/targets/kubernetes/helm/nos3 \
 ### Docker Desktop
 - Kubernetes enabled in Docker Desktop settings
 - Helm v3 installed
-- NOS3 images built locally (`task build`)
+- NOS3 images built locally (`task docker:build`)
 
 ### Nutanix NKP
 - Kubelet configured with `--allowed-unsafe-sysctls=fs.mqueue.*` (FSW requirement)
