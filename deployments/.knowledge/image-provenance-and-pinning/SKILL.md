@@ -12,10 +12,19 @@ Values come from `scripts/env.sh`, which override Containerfile `ARG` defaults v
 
 | Image | FROM | Source cloned at build | Runs |
 |---|---|---|---|
-| `ghcr.io/haisamido/nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
-| `ghcr.io/haisamido/nos3-base-yamcs:dev` | `ghcr.io/haisamido/nos3-base:dev` | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
+| `nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
+| `nos3-base-yamcs:dev` | `ghcr.io/haisamido/nos3-base:dev` | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
 | `nos3-base-local:dev` | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
-| `ghcr.io/haisamido/nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
+| `nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
+
+Names above are the `LOCAL_BUILD=true` (default) names. They come from the Taskfile
+(`<registry>/<name>:<tag>`): `IMAGE_REGISTRY` is empty for `LOCAL_BUILD=true` and `ghcr.io/haisamido`
+for `false`; `IMAGE_TAG` defaults to `dev`. The Taskfile `env:` passes `FORTYTWO_IMAGE_LATEST`,
+`YAMCS_IMAGE_LATEST`, `OPENMCT_IMAGE_LATEST`, `NOS3_IMAGE_LATEST` to compose (not via `.env`); compose
+falls back to the local names when run without `task`. `LOCAL_BUILD=false` only changes the names so
+far - nothing is published to or pulled from ghcr.io yet (only an old `nos3-base-yamcs:dev`, 2025-08-20,
+exists there). Kubernetes manifests and `helm/nos3/values.yaml` still use the old `ghcr.io/haisamido/...`
+names.
 
 ## Moving refs bite
 

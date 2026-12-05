@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME}
 
 services:
   nos3-fortytwo:
-    image: ghcr.io/haisamido/nos3-base-fortytwo:dev
+    image: ${FORTYTWO_IMAGE_LATEST:-nos3-base-fortytwo:dev}
     env_file:
       - ./.env
     build:
@@ -62,7 +62,7 @@ services:
       mission-network:
 
   nos3-gsw:
-    image: ghcr.io/haisamido/nos3-base-yamcs:dev
+    image: ${YAMCS_IMAGE_LATEST:-nos3-base-yamcs:dev}
     env_file:
       - ./.env
     build:
@@ -124,7 +124,7 @@ services:
       mission-network:
 
   nos3-onair:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -153,7 +153,7 @@ services:
       mission-network:
 
   nos3-fsw:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     build:
@@ -217,7 +217,7 @@ services:
       mission-network:
 
   nos3-nos-engine-server:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -250,7 +250,7 @@ services:
       mission-network:
 
   nos3-truth42sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -282,7 +282,7 @@ services:
       mission-network:
 
   nos3-nos-terminal:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -307,7 +307,7 @@ services:
       mission-network:
 
   nos3-nos-udp-terminal:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -332,7 +332,7 @@ services:
       mission-network:
 
   nos3-nos-sim-bridge:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -357,7 +357,7 @@ services:
       mission-network:
 
   nos3-camsim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -386,7 +386,7 @@ services:
       mission-network:
 
   nos3-css-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -414,7 +414,7 @@ services:
       mission-network:
 
   nos3-eps-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -445,7 +445,7 @@ services:
       mission-network:
 
   nos3-fss-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -474,7 +474,7 @@ services:
       mission-network:
 
   nos3-gps-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -503,7 +503,7 @@ services:
       mission-network:
 
   nos3-imu-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -532,7 +532,7 @@ services:
       mission-network:
 
   nos3-mag-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -561,7 +561,7 @@ services:
       mission-network:
 
   nos3-rw-sim0:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -590,7 +590,7 @@ services:
       mission-network:
 
   nos3-rw-sim1:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -619,7 +619,7 @@ services:
       mission-network:
 
   nos3-rw-sim2:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -676,7 +676,7 @@ services:
   #     mission-network:
 
 #   nos3-cryptolib:
-#     image: nos3-base-local:dev
+#     image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
 #     env_file:
 #       - ./.env
 #     attach: true
@@ -705,7 +705,7 @@ services:
 #       mission-network:
 
   nos3-radio-sim-cryptolib:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -740,7 +740,7 @@ services:
       mission-network:
 
   nos3-sample-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -767,7 +767,7 @@ services:
       mission-network:
 
   nos3-startrk-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -794,7 +794,7 @@ services:
       mission-network:
 
   nos3-thruster-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -821,7 +821,7 @@ services:
       mission-network:
 
   nos3-torquer-sim:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -849,7 +849,7 @@ services:
       mission-network:
 
   nos3-time:
-    image: nos3-base-local:dev
+    image: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     env_file:
       - ./.env
     attach: true
@@ -879,7 +879,7 @@ services:
   nos3-openmct:
     env_file:
       - ./.env
-    image: ghcr.io/haisamido/nos3-base-openmct:dev
+    image: ${OPENMCT_IMAGE_LATEST:-nos3-base-openmct:dev}
     build:
       context: ./services/openmct
       dockerfile: Containerfile

@@ -29,7 +29,7 @@ Effort: **S** = under an hour, **M** = about half a day, **L** = a day or more.
 | 2.3 | Rename for clarity: `services/fsw` → `services/nos3` (it builds the image 24 services run); `nos3-base-local:dev` → e.g. `nos3:${NOS3_GIT_COMMIT}`. | Misleading folder name; the image name collides with the `haisamido/nos3-base` repo's local build. | S–M |
 | 2.4 | Use a compose extension/anchor (`x-sim: &sim`) for the ~20 near-identical sim services (image, `env_file`, network, `nos3-simulator.xml` mount). | `compose.yaml` is ~900 lines; one mount change means ~21 edits. | M |
 | 2.5 | One `.env` generator: values only in `scripts/env.sh`, no duplicated defaults (`NOS3_CFG_PATH` has defaults in four places). | Drift between `env.sh`, the Taskfiles and the template. | S |
-| 2.6 | Local-only names for locally built images, or `pull_policy: build`. | `docker compose pull` would replace local builds with stale `ghcr.io/haisamido/…:dev` images. | S |
+| 2.6 | Local-only names for locally built images, or `pull_policy: build`. *Partly done 2026-12-05: `LOCAL_BUILD=true` names are local-only (`nos3-base-*:dev`); a pull mode is still to do.* | `docker compose pull` would replace local builds with stale `ghcr.io/haisamido/…:dev` images. | S |
 
 ## 3. Robust: startup ordering and health
 
@@ -67,7 +67,7 @@ Effort: **S** = under an hour, **M** = about half a day, **L** = a day or more.
 |---|---|---|---|
 | 6.1 | Parameterize per spacecraft: generate compose (or Helm values) per `SPACECRAFT` with derived ports and networks. | Upstream supports multiple spacecraft and ground stations; compose is single-spacecraft. | L |
 | 6.2 | Select ground software with compose `profiles:` (YAMCS / COSMOS / OpenC3 / AIT). | `gsw/ait` ships its own compose; the others exist upstream. | M |
-| 6.3 | Keep Compose and Kubernetes in sync from one source (Helm, or compose → kompose); no hand-written configmaps. | K8s configmaps lag behind (`nos3-64:20251107`). | L |
+| 6.3 | Keep Compose and Kubernetes in sync from one source (Helm, or compose → kompose); no hand-written configmaps. | K8s configmaps lag behind (`nos3-64:20251107`). Since 2026-12-05 the image names also differ: compose uses `nos3-base-*:dev` locally, K8s/Helm still `ghcr.io/haisamido/nos3-base-*:dev`. | L |
 | 6.4 | Optional features as configuration toggles: SpaceCOP, CFDP, blackboard/shared-memory sims, RF in-view criteria (`occulted`/`cnr`) and delays. | 1.7.6 added several optional features. | M |
 
 ## 7. Fast to build

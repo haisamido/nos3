@@ -3,6 +3,13 @@ version: '3'
 dotenv:
   - ./.env
 
+env:
+  # Image names for compose.yaml (process environment, so they are not written into .env)
+  FORTYTWO_IMAGE_LATEST: '{{.FORTYTWO_IMAGE_LATEST}}'
+  YAMCS_IMAGE_LATEST: '{{.YAMCS_IMAGE_LATEST}}'
+  OPENMCT_IMAGE_LATEST: '{{.OPENMCT_IMAGE_LATEST}}'
+  NOS3_IMAGE_LATEST: '{{.NOS3_IMAGE_LATEST}}'
+
 vars:
   PROJECT: '{{.PROJECT | default "nos3"}}'
   FLEET: '{{.PROJECT | default "nos3"}}'
@@ -19,6 +26,17 @@ vars:
   # LOCAL_BUILD=false:           pull pre-built images from a registry (not wired up yet)
   #   Example: task docker:up LOCAL_BUILD=false
   LOCAL_BUILD: '{{.LOCAL_BUILD | default "true"}}'
+
+  # Image names: <registry>/<name>:<tag>.
+  #   LOCAL_BUILD=true  -> no registry: nos3-base-fortytwo:dev, ...
+  #   LOCAL_BUILD=false -> ghcr.io/haisamido/nos3-base-fortytwo:dev, ...
+  IMAGE_REGISTRY: '{{if eq .LOCAL_BUILD "true"}}{{.IMAGE_REGISTRY | default ""}}{{else}}{{.IMAGE_REGISTRY | default "ghcr.io/haisamido"}}{{end}}'
+  IMAGE_TAG: '{{.IMAGE_TAG | default "dev"}}'
+  IMAGE_PREFIX: '{{if .IMAGE_REGISTRY}}{{.IMAGE_REGISTRY}}/{{end}}'
+  FORTYTWO_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-fortytwo:{{.IMAGE_TAG}}'
+  YAMCS_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-yamcs:{{.IMAGE_TAG}}'
+  OPENMCT_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-openmct:{{.IMAGE_TAG}}'
+  NOS3_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-local:{{.IMAGE_TAG}}'
 
   YAMCS_HOST_PORT: '{{.YAMCS_HOST_PORT | default "8090"}}'
   OPENMCT_HOST_PORT: '{{.OPENMCT_HOST_PORT | default "9000"}}'
