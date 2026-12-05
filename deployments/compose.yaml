@@ -81,6 +81,8 @@ services:
         GSW_SOFTWARE: ${GSW_SOFTWARE}
         GIT_URL: ${YAMCS_GIT_URL}
         GIT_COMMIT: ${YAMCS_GIT_COMMIT}
+        # Base = the NOS3 FSW/sims image built by nos3-fsw (task docker:build builds it first)
+        IMAGE_URI: ${NOS3_IMAGE_LATEST:-nos3-base-local:dev}
     healthcheck:
       test: ["CMD-SHELL", "curl http://${YAMCS_HOST}:${YAMCS_PORT}/api"]
       interval: 10s

@@ -13,7 +13,7 @@ Values come from `scripts/env.sh`, which override Containerfile `ARG` defaults v
 | Image | FROM | Source cloned at build | Runs |
 |---|---|---|---|
 | `nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
-| `nos3-base-yamcs:dev` | `ghcr.io/haisamido/nos3-base:dev` | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
+| `nos3-base-yamcs:dev` | `nos3-base-local:dev` (the FSW image, via `IMAGE_URI=${NOS3_IMAGE_LATEST}`; built after it) | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
 | `nos3-base-local:dev` | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
 | `nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
 
@@ -52,4 +52,5 @@ Pin to release tags (`v1_07_06`) or dated tags (`:20261021`). Both are only pinn
   `BASE_IMAGE_TAG` instead (`:20260619`, which contains `nasa/nos3` 1.7.5 on `ivvitc/nos3-64:20260619`).
 - Its new Taskfile builds a local image named `nos3-base-local:<branch>`, which collides with this
   repo's FSW image name `nos3-base-local:dev`.
-- Why it matters: YAMCS reads its MDB from the NOS3 tree baked into this image; see `yamcs-mdb-source`.
+- Used by the 42 image only. YAMCS used it until 2026-12-05 (and read its MDB from the stale NOS3 tree
+  baked into it); YAMCS is now built FROM `nos3-base-local:dev`, see `yamcs-mdb-source`.

@@ -155,9 +155,11 @@ tasks:
       - setup-maven
       - set-permissions
     cmds:
+      # Its base image is the nos3-fsw image (NOS3_IMAGE_LATEST): build that first, then yamcs without --pull
+      - task: docker:build:fsw
       - |
         source {{.ENVIRO_FILE}} && \
-          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-gsw
+          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build nos3-gsw
     silent: true
 
   docker:build:openmct:
@@ -194,7 +196,10 @@ tasks:
       - '{{.CONTAINER_BIN}} pull docker.io/library/ubuntu:25.04'
       - |
         source {{.ENVIRO_FILE}} && \
-          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-fortytwo nos3-gsw nos3-openmct nos3-fsw
+          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-fsw nos3-fortytwo nos3-openmct && \
+          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build nos3-gsw
+      # nos3-gsw (yamcs) is built FROM the nos3-fsw image (NOS3_IMAGE_LATEST), so it runs after it and
+      # without --pull (--pull would look for the locally built base image in a registry).
     silent: true
 
   set-permissions:

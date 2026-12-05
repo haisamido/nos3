@@ -3,9 +3,10 @@
 # ARG IMAGE_NAME=nos3-64
 # ARG IMAGE_TAG=dev
 # ARG IMAGE_URI=${REGISTRY_HOST}/${IMAGE_USERNAME}/${IMAGE_NAME}:${IMAGE_TAG}
-# Required, no default: compose passes IMAGE_URI=${NOS3_IMAGE_URI} from scripts/env.sh,
-# the single source of truth. For a plain docker build: --build-arg IMAGE_URI=<image>
-ARG IMAGE_URI
+# Base = the NOS3 build image. compose passes IMAGE_URI=${NOS3_IMAGE_URI} from scripts/env.sh;
+# the default is for a plain docker build. It is the tag nasa/nos3 v1_07_06 uses (scripts/env.sh
+# DBOX) and changes with each NOS3 release: keep it in sync with NOS3_IMAGE_URI in scripts/env.sh.
+ARG IMAGE_URI=docker.io/ivvitc/nos3-64:20261021
 #------------------------------------------------------------------------------
 
 #------------------------------------------------------------------------------

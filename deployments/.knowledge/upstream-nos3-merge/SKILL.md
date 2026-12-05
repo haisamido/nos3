@@ -24,8 +24,8 @@ differs only in `deployments/` plus one `.gitignore` line.
    set by `nasa/nos3@46a6ce11`, issue #846). Mirror it in `FORTYTWO_GIT_COMMIT` (`scripts/env.sh`)
    and the `services/fortytwo/Containerfile` `GIT_COMMIT` default.
 2. `ivvitc/nos3-64` tag in upstream `scripts/env.sh` (`DBOX`) and `.github/workflows/build.yml`
-   (`20261021` at `v1_07_06`). Set `NOS3_IMAGE_URI` in `scripts/env.sh` to match; it is the only
-   place: `services/fsw/Containerfile` declares `ARG IMAGE_URI` with no default (compose passes it).
+   (`20261021` at `v1_07_06`). Set `NOS3_IMAGE_URI` in `scripts/env.sh` to match (compose passes it),
+   and the `ARG IMAGE_URI` default in `services/fsw/Containerfile` (used only by plain docker builds).
 3. `components/cryptolib/support/standalone/standalone.{c,h}` - on the 1.7.6 branch upstream's file is
    built unmodified (the local override and its `COPY` lines in `services/fsw/Containerfile` were removed;
    2026-12-04, see git history). Its prompt spam / CPU spin is avoided in `entrypoint2.sh` with
