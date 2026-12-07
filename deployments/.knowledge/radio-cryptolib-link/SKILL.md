@@ -1,6 +1,6 @@
 ---
 name: radio-cryptolib-link
-description: Diagnose YAMCS link counts - what radio-in, radio-out, truth42-in and debug-in mean, radio-in stuck at 0 (cryptolib TCP startup race, healthcheck false positive, GENERIC_RADIO_42_PROVIDER / 42 CommLink, TO_ENABLE_OUTPUT), all links freezing together (sim clock hang with the new 42 on the 1.7.4 cfg), and the commands to check each hop.
+description: Diagnose YAMCS link counts - what radio-in, radio-out, truth42-in and debug-in mean, radio-in stuck at 0 (cryptolib TCP startup race, radio sim last on 42's 4286, healthcheck false positive, GENERIC_RADIO_42_PROVIDER / 42 CommLink, TO_ENABLE_OUTPUT), all links freezing together (sim clock hang with the new 42 on the 1.7.4 cfg), and the commands to check each hop.
 ---
 
 # Radio / cryptolib link (YAMCS `radio-in` = 0)
@@ -11,10 +11,14 @@ description: Diagnose YAMCS link counts - what radio-in, radio-out, truth42-in a
 TC: YAMCS radio-out --UDP 6010--> cryptolib --TCP 8010--> radio-sim --UDP 5010--> nos-fsw
 TM: nos-fsw --UDP 5011--> radio-sim --TCP 8011--> cryptolib --UDP 6011--> YAMCS radio-in
 ```
-cryptolib (`./support/standalone`) and the radio sim run in one container,
-`nos3-<mission>-<sc>-radio-sim-cryptolib` (aliases `radio-sim`, `cryptolib`), started by
-`services/radio-sim/entrypoint2.sh`. cryptolib sends TM to `GSW_HOSTNAME` = `cosmos`, an alias of
-the YAMCS container.
+The radio sim and cryptolib (`./support/standalone`) run as two compose services, as upstream's
+`scripts/fsw/fsw_cfs_launch.sh` runs them: `nos3-radio-sim` (container `nos3-<mission>-<sc>-radio-sim`,
+alias `radio-sim`, env `TCP_GROUND=1`, `MULTI_GDS=0`) and `nos3-cryptolib` (container
+`nos3-<mission>-<sc>-cryptolib`, alias `cryptolib`, env `STANDALONE_TCP=1`, `CRYPTO_HOST=cryptolib`,
+`GSWALIAS=cosmos`, `stdin_open: true`, `restart: on-failure`). cryptolib sends TM to `cosmos`, an
+alias of the YAMCS container. (Until 2026-12-05 they shared one container,
+`nos3-radio-sim-cryptolib`, started by `services/radio-sim/entrypoint2.sh`; that block is kept
+commented in `compose.yaml`.)
 
 | Link | Direction | Meaning | Its count proves |
 |---|---|---|---|
@@ -34,10 +38,11 @@ A stack started with plain `docker compose up` (no `task sidecar`) shows `radio-
 ```bash
 # link counters
 curl -s localhost:8090/api/links/nos3 | python3 -c 'import json,sys;[print(l["name"],l.get("dataInCount",0),l.get("dataOutCount",0)) for l in json.load(sys.stdin)["links"]]'
-# is cryptolib actually running? (expect both processes)
-docker exec nos3-m01-sc01-radio-sim-cryptolib ps -eo pid,etime,args | grep -E 'standalone|single-sim'
+# are both running? (RestartCount > 0 on cryptolib = it hit the startup race and was restarted)
+docker inspect -f '{{.Name}} {{.State.Status}} restarts={{.RestartCount}}' nos3-m01-sc01-radio-sim nos3-m01-sc01-cryptolib
 # connection story
-docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect failed|Successfully connected|restarting|4286'
+docker logs nos3-m01-sc01-cryptolib 2>&1 | grep -E 'tcp_init|Connect failed|Successfully connected'
+docker logs nos3-m01-sc01-radio-sim 2>&1 | grep -E 'Connect failed|Successfully connected|4286'
 ```
 
 ## Known failure modes (2026-12)
@@ -48,8 +53,15 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
    `cryptolib:8011` after 30 tries. Commands then vanish and `radio-in` stays 0.
    The local `standalone.c` override predates upstream's 30x retry (`nasa/nos3@6ded6e53`); on the
    1.7.6 branch upstream's file is built and connected with 0 restarts.
-   Fix in repo: `entrypoint2.sh` restarts `standalone` whenever it exits. Do not "wait for 8010"
+   Fix in repo: `nos3-cryptolib` has `restart: on-failure`, so compose restarts `standalone` if it
+   exits (earlier, in the shared container, `entrypoint2.sh` did this). Do not "wait for 8010"
    with a probe: the radio sim accepts a single connection there and the probe would consume it.
+   Why the radio sim is late: 42 opens its IPC server ports one at a time in `Inp_IPC.txt` order and
+   blocks in `accept()` on each (`Kit/Source/iokit.c` `InitSocketServer`); 4286 is the last, so the
+   radio sim reaches 42 (and opens 8010) only after every other 42 client has connected. Its
+   `could not connect socket for host fortytwo, port 4286 ... retrying` warnings at startup are
+   normal, and its 42 provider logs nothing on success. Do not probe 42's ports either (one client
+   per port; a probe takes the sim's slot).
 2. **Healthcheck false positive.** `pgrep -f ./support/standalone` matched the healthcheck's own
    `sh -c` command line, so the container showed healthy with cryptolib dead. Fixed by anchoring:
    `pgrep -f '^\./support/standalone'`.
@@ -98,11 +110,15 @@ docker logs nos3-m01-sc01-radio-sim-cryptolib 2>&1 | grep -E 'tcp_init|Connect f
 
 ## Open items
 
-- Done on the 1.7.6 branch: upstream `standalone.c` built unmodified, `entrypoint2.sh` feeds it
-  `< <(tail -f /dev/null)` so `fgets` blocks: ~0% CPU (was ~100% with the override), no prompt spam.
+- Done on the 1.7.6 branch: upstream `standalone.c` built unmodified; `stdin_open: true` on
+  `nos3-cryptolib` keeps stdin open so `fgets` blocks: ~0% CPU (was ~100% with the override), no
+  prompt spam. (In the shared container `entrypoint2.sh` did this with `< <(tail -f /dev/null)`.)
   The old override was deleted 2026-12-04 (in git history before that date).
+- YAMCS starts before `nos3-cryptolib` (which waits for gsw healthy), so `radio-out` logs
+  `Failed to startUp: java.net.UnknownHostException: cryptolib` once; `task sidecar` disables and
+  re-enables the link, after which it shows `OK, sending to cryptolib:6010`.
 - `sidecar` should wait for (or retry until) the radio path is up; see failure mode 5.
 - YAMCS labels `/GENERIC_ADCS/GENERIC_ADCS_GNC/MODE` = 3 as `UNDEF`: upstream `generic_adcs.xtce`
   `MODE_Type` lacks `3=INERTIAL` (the command type has it). Report upstream.
-- Restarting only the radio container is not enough: 42 does not accept a new radio connection on
-  4286, so restart the whole stack (`docker compose ... down` / `up -d`).
+- Restarting only the radio container (`nos3-radio-sim`) is not enough: 42 does not accept a new
+  radio connection on 4286, so restart the whole stack (`task docker:doitall`).

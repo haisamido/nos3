@@ -50,7 +50,8 @@ flowchart TB
     subgraph OtherSims["Other Simulators"]
         EPS["nos3-eps-sim<br/>(Power System)"]
         Sample["nos3-sample-sim"]
-        RadioCrypto["nos3-radio-sim-cryptolib<br/>(Radio + CryptoLib)"]
+        Radio["nos3-radio-sim<br/>(Radio)"]
+        Crypto["nos3-cryptolib<br/>(CryptoLib standalone)"]
     end
 
     %% User Access
@@ -60,8 +61,9 @@ flowchart TB
 
     %% Ground to Flight Communication
     OpenMCT -->|"Telemetry API"| YAMCS
-    YAMCS <-->|"Commands/Telemetry<br/>via RadioCrypto"| RadioCrypto
-    RadioCrypto <-->|"Encrypted Comms"| FSW
+    YAMCS <-->|"UDP 6010 / 6011"| Crypto
+    Crypto <-->|"TCP 8010 / 8011"| Radio
+    Radio <-->|"UDP 5010 / 5011"| FSW
 
     %% Core Dependencies
     FSW -->|"depends_on"| FortyTwo
@@ -131,7 +133,7 @@ flowchart TB
     class CSS,FSS,GPS,IMU,MAG,StarTrk,CAM sensor
     class RW0,RW1,RW2,Thruster,Torquer actuator
     class Terminal,UDPTerminal,SimBridge terminal
-    class EPS,Sample,RadioCrypto other
+    class EPS,Sample,Radio,Crypto other
     class User external
 ```
 
@@ -159,7 +161,7 @@ The diagram shows the **NASA Operational Simulator for Small Satellites (NOS3)**
 
 4. **Actuators → Environment**: Actuator responses feed back to 42 Simulator to update spacecraft dynamics
 
-5. **FSW ↔ Ground**: Radio simulator with CryptoLib handles encrypted communication between flight and ground software
+5. **FSW ↔ Ground**: the radio simulator and CryptoLib (two containers) carry commands and telemetry between flight and ground software
 
 ### Networks
 
@@ -175,8 +177,10 @@ flowchart LR
         NE["nos-engine-server"] --> FSW["nos3-fsw"]
         FT["nos3-fortytwo"] --> FSW
         FSW --> Sims["Sensor/Actuator Sims"]
-        FSW --> Radio["radio-sim-cryptolib"]
-        YAMCS["nos3-gsw"] --> Radio
+        FT --> Radio["nos3-radio-sim"]
+        FSW --> Radio
+        Radio --> Crypto["nos3-cryptolib"]
+        YAMCS["nos3-gsw"] --> Crypto
         YAMCS --> OpenMCT["nos3-openmct"]
     end
 ```
@@ -207,6 +211,7 @@ flowchart LR
 |-----------|-------------|
 | **nos3-eps-sim** | Electrical Power System |
 | **nos3-sample-sim** | Sample/Payload Simulator |
-| **nos3-radio-sim-cryptolib** | Radio with encryption (CryptoLib) |
+| **nos3-radio-sim** | Radio (TCP 8010/8011 to cryptolib, 42 CommLink on 4286) |
+| **nos3-cryptolib** | CryptoLib standalone (UDP 6010/6011 to YAMCS) |
 | **nos3-time** | Time synchronization driver |
 | **nos3-truth42sim** | Ground truth from 42 |

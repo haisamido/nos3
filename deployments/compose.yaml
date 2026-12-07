@@ -223,6 +223,8 @@ services:
           - fsw
           - nos-fsw
           - sc01-fsw
+          # onair's SBN client connects to sc01-nos-fsw:2234
+          - sc01-nos-fsw
       mission-network:
 
   nos3-nos-engine-server:
@@ -656,87 +658,39 @@ services:
           - sc01-rw-sim2
       mission-network:
 
-  # nos3-radio-sim:
-  #   image: ghcr.io/haisamido/nos3-base:dev
-  #   env_file:
-  #     - ./.env
-  #   attach: true
-  #   healthcheck:
-  #     test: [ "CMD-SHELL", "/usr/bin/pgrep -f nos3-single-simulator" ]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 7
-  #   depends_on:
-  #     nos3-cryptolib:
-  #       condition: service_started
-  #   container_name: sc01-radio-sim
-  #   hostname: radio-sim
-  #   working_dir: /home/nos3/builds/nos3/sims/build/bin
-  #   command: "/entrypoint.sh"
-  #   volumes:
-  #     - ${PWD}/${NOS3_CFG_PATH}/cfg/build/sims/nos3-simulator.xml:/home/nos3/builds/nos3/sims/build/bin/nos3-simulator.xml
-  #     - ${PWD}/radio-sim/entrypoint.sh:/entrypoint.sh
-  #   environment:
-  #     HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
-  #   networks:
-  #     mission-spacecraft-network:
-  #       # aliases:
-  #       #   - radio-sim
-  #     mission-network:
-
-#   nos3-cryptolib:
-#     image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
-#     env_file:
-#       - ./.env
-#     attach: true
-#     healthcheck:
-#       test: ["CMD-SHELL", "/usr/bin/pgrep -f ./support/standalone"]
-#       interval: 10s
-#       timeout: 5s
-#       retries: 5
-#     depends_on:
-#       # nos3-radio-sim:
-#       #   condition: service_started
-#       nos3-fsw:
-#         condition: service_healthy
-#     container_name: sc01_cryptolib-gsw
-# #    hostname: cryptolib
-#     working_dir: /home/nos3/builds/nos3/gsw/build
-#     command: "./support/standalone"
-#     volumes:
-#       - ${PWD}/${NOS3_CFG_PATH}/cfg/build/sims/nos3-simulator.xml:/home/nos3/builds/nos3/sims/build/bin/nos3-simulator.xml
-#     environment:
-#       HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
-#     networks:
-#       mission-spacecraft-network:
-#         aliases:
-#           - cryptolib
-#       mission-network:
-
-  nos3-radio-sim-cryptolib:
+  # Radio sim and cryptolib as two services, as upstream's scripts/fsw/fsw_cfs_launch.sh runs them.
+  # They wait on each other at startup: cryptolib connects to radio-sim:8010 (opened once the radio
+  # sim has reached 42 on 4286), the radio sim connects to cryptolib:8011 (opened once cryptolib is
+  # connected). Both retry ~30 s; cryptolib starts after the radio sim and restarts on failure if its
+  # retries run out. 4286 is the last of 42's IPC server ports and 42 opens them one at a time, so the
+  # radio sim reaches 42 only after all other 42 clients have connected (its retry warnings are normal).
+  # Never probe 42's ports in a healthcheck: each accepts one client, and a probe takes the sim's slot.
+  nos3-radio-sim:
     image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
     attach: true
     healthcheck:
       # Anchored so pgrep does not match this healthcheck's own "sh -c" command line
-      test: [ "CMD-SHELL", "/usr/bin/pgrep -f '^\\./nos3-single-simulator' && /usr/bin/pgrep -f '^\\./support/standalone'" ]
+      test: [ "CMD-SHELL", "/usr/bin/pgrep -f '^\\./nos3-single-simulator'" ]
       interval: 10s
       timeout: 5s
       retries: 7
     depends_on:
+      nos3-fortytwo:
+        condition: service_healthy
       nos3-fsw:
         condition: service_healthy
-      nos3-gsw:
-        condition: service_healthy
-    container_name: ${COMPOSE_PROJECT_NAME}-radio-sim-cryptolib
-    hostname: ${COMPOSE_PROJECT_NAME}-radio-sim-cryptolib
+    container_name: ${COMPOSE_PROJECT_NAME}-radio-sim
+    hostname: ${COMPOSE_PROJECT_NAME}-radio-sim
     working_dir: /home/nos3/builds/nos3/sims/build/bin
-    command: "/entrypoint.sh"
+    command: "./nos3-single-simulator -f ./nos3-simulator.xml generic-radio-sim"
     volumes:
       - ${PWD}/${NOS3_CFG_PATH}/cfg/build/sims/nos3-simulator.xml:/home/nos3/builds/nos3/sims/build/bin/nos3-simulator.xml
-      - ${PWD}/services/radio-sim/entrypoint2.sh:/entrypoint.sh
     environment:
+      # as upstream: TCP to cryptolib, single ground station
+      TCP_GROUND: "1"
+      MULTI_GDS: "0"
       HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
       MISSION: ${MISSION}
       SPACECRAFT: ${SPACECRAFT}
@@ -745,9 +699,83 @@ services:
       mission-spacecraft-network:
         aliases:
           - radio-sim
+      mission-network:
+
+  nos3-cryptolib:
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
+    env_file:
+      - ./.env
+    attach: true
+    # Keep stdin open (upstream runs it with docker run -it): its main loop is printf(prompt) +
+    # fgets(stdin); with stdin closed fgets returns EOF at once and it spins at 100% CPU.
+    stdin_open: true
+    # Backstop for the startup ordering: standalone exits if it cannot reach radio-sim:8010 in ~30 s.
+    restart: on-failure
+    healthcheck:
+      test: [ "CMD-SHELL", "/usr/bin/pgrep -f '^\\./support/standalone'" ]
+      interval: 10s
+      timeout: 5s
+      retries: 7
+    depends_on:
+      nos3-radio-sim:
+        condition: service_started
+      nos3-gsw:
+        condition: service_healthy
+    container_name: ${COMPOSE_PROJECT_NAME}-cryptolib
+    hostname: ${COMPOSE_PROJECT_NAME}-cryptolib
+    working_dir: /home/nos3/builds/nos3/gsw/build
+    command: "./support/standalone"
+    environment:
+      # as upstream: TCP to the radio sim, own address, telemetry to the ground software alias
+      STANDALONE_TCP: "1"
+      CRYPTO_HOST: cryptolib
+      GSWALIAS: cosmos
+      HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
+      MISSION: ${MISSION}
+      SPACECRAFT: ${SPACECRAFT}
+      PROJECT_NAME: ${PROJECT_NAME}
+    networks:
+      mission-spacecraft-network:
+        aliases:
           - cryptolib
       mission-network:
 
+  # Replaced by nos3-radio-sim + nos3-cryptolib above (kept commented for reference):
+  # nos3-radio-sim-cryptolib:
+  #   image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
+  #   env_file:
+  #     - ./.env
+  #   attach: true
+  #   healthcheck:
+  #     # Anchored so pgrep does not match this healthcheck's own "sh -c" command line
+  #     test: [ "CMD-SHELL", "/usr/bin/pgrep -f '^\\./nos3-single-simulator' && /usr/bin/pgrep -f '^\\./support/standalone'" ]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 7
+  #   depends_on:
+  #     nos3-fsw:
+  #       condition: service_healthy
+  #     nos3-gsw:
+  #       condition: service_healthy
+  #   container_name: ${COMPOSE_PROJECT_NAME}-radio-sim-cryptolib
+  #   hostname: ${COMPOSE_PROJECT_NAME}-radio-sim-cryptolib
+  #   working_dir: /home/nos3/builds/nos3/sims/build/bin
+  #   command: "/entrypoint.sh"
+  #   volumes:
+  #     - ${PWD}/${NOS3_CFG_PATH}/cfg/build/sims/nos3-simulator.xml:/home/nos3/builds/nos3/sims/build/bin/nos3-simulator.xml
+  #     - ${PWD}/services/radio-sim/entrypoint2.sh:/entrypoint.sh
+  #   environment:
+  #     HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
+  #     MISSION: ${MISSION}
+  #     SPACECRAFT: ${SPACECRAFT}
+  #     PROJECT_NAME: ${PROJECT_NAME}
+  #   networks:
+  #     mission-spacecraft-network:
+  #       aliases:
+  #         - radio-sim
+  #         - cryptolib
+  #     mission-network:
+  #
   nos3-sample-sim:
     image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:

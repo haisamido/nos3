@@ -28,8 +28,8 @@ differs only in `deployments/` plus one `.gitignore` line.
    and the `ARG IMAGE_URI` default in `services/nos3-base/Containerfile` (used only by plain docker builds).
 3. `components/cryptolib/support/standalone/standalone.{c,h}` - on the 1.7.6 branch upstream's file is
    built unmodified (the local override and its `COPY` lines in `services/nos3-base/Containerfile` were removed;
-   2026-12-04, see git history). Its prompt spam / CPU spin is avoided in `entrypoint2.sh` with
-   `./support/standalone < <(tail -f /dev/null)`. On a bump, just confirm upstream's main loop still
+   2026-12-04, see git history). Its prompt spam / CPU spin is avoided by `stdin_open: true` on
+   the `nos3-cryptolib` compose service (stdin stays open, so `fgets` blocks). On a bump, just confirm upstream's main loop still
    reads stdin and the TCP retry is still there (see `radio-cryptolib-link`).
 4. New config features in `cfg/sims/nos3-simulator.xml` and `cfg/InOut/` that need newer external
    components (e.g. `GENERIC_RADIO_42_PROVIDER` needs a CommLink-capable 42).

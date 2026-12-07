@@ -318,7 +318,8 @@ tasks:
                 nos3-fsw \
                 nos3-gps-sim \
                 nos3-time \
-                nos3-radio-sim-cryptolib \
+                nos3-radio-sim \
+                nos3-cryptolib \
                 nos3-truth42sim \
                 nos3-gsw \
                 nos3-openmct \

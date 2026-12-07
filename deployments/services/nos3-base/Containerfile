@@ -104,7 +104,7 @@ WORKDIR /home/${NOS3_USER}/builds/nos3
 RUN chown -R ${NOS3_USER}:${NOS3_USER} /home/${NOS3_USER}
 
 # cryptolib: upstream v1_07_06 support/standalone/standalone.c is built unmodified. Its prompt
-# spam / CPU spin is avoided by a blocking stdin in services/radio-sim/entrypoint2.sh. The former
+# spam / CPU spin is avoided by stdin_open on the nos3-cryptolib compose service. The former
 # local override (commented-out printf(CRYPTO_PROMPT)) was removed 2026-12-04; see git history.
 
 RUN make -j6 clean
