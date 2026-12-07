@@ -7,7 +7,7 @@ so the files can be read by people or loaded as skills.
 
 | Topic | Use it when |
 |---|---|
-| [image-provenance-and-pinning](image-provenance-and-pinning/SKILL.md) | A build breaks with no local change, or you need to know where an image/source comes from |
+| [image-provenance-and-pinning](image-provenance-and-pinning/SKILL.md) | A build breaks with no local change, you need to know where an image/source comes from, or which apps a spacecraft config compiles vs loads |
 | [upstream-nos3-merge](upstream-nos3-merge/SKILL.md) | Merging `nasa/nos3` releases into this fork, or moving `NOS3_GIT_COMMIT` to a new release |
 | [radio-cryptolib-link](radio-cryptolib-link/SKILL.md) | YAMCS `radio-in` stays at 0, all link counts freeze together, commands do nothing, or the radio/cryptolib container misbehaves |
 | [yamcs-mdb-source](yamcs-mdb-source/SKILL.md) | YAMCS decodes telemetry wrongly, or command/telemetry definitions seem out of date |

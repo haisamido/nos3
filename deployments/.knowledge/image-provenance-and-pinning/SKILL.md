@@ -1,6 +1,6 @@
 ---
 name: image-provenance-and-pinning
-description: Where each deployment image and cloned source comes from, which refs move upstream (branches, :dev tags), how that caused breakages, and how to pin. Includes how ghcr.io/haisamido/nos3-base:dev is built.
+description: Where each deployment image and cloned source comes from, which refs move upstream (branches, :dev tags), how that caused breakages, and how to pin. Includes how ghcr.io/haisamido/nos3-base:dev is built, and why every component is compiled but only the sc-1-cfg apps load (FSW startup-script mount).
 ---
 
 # Image provenance and pinning
@@ -22,6 +22,24 @@ command. `nos3-fsw` runs upstream's `scripts/fsw/fsw_respawn.sh` (restarts `core
 dies) with `working_dir` = FSW_DIR, after creating `data/{cam,evs,hk,inst}` and a 1 MB
 `data/dummy.txt` (upstream's `fsw_cfs_launch.sh` does that on the host). No `LD_LIBRARY_PATH` is
 needed: the cFS apps resolve their libraries without it (29 apps initialized, 0 load errors, 2026-12-05).
+
+### Spacecraft config: compiled vs loaded
+
+The image is built with upstream's own `cfg/` (`sc-1-cfg` = `sc-mission-config.xml`), but for cFS every
+component is compiled regardless of config: `build-fsw` builds the fixed `MISSION_GLOBAL_APPLIST` in
+`cfg/nos3_defs/targets.cmake` (all apps' `.so` are in `cf/`), and `sims/CMakeLists.txt` builds every
+`components/*/sim/`. `configure.py` (`nos3:config`) only uses the `<enable>` flags to move app lines
+above the `!` in `cfg/build/nos3_defs/cpu1_cfe_es_startup.scr`, switch 42 IPC entries and set the sims'
+`<active>`. Comparing the image's `cfg/build/nos3_defs/` with a host build for `sc-research-config.xml`,
+only that startup script differed (headers, cmake files and tables identical), so `nos3-fsw` mounts the
+host's generated `cpu1_cfe_es_startup.scr` read-only over `cf/cfe_es_startup.scr`: the FSW, 42 and the
+sims all follow the host `cfg/nos3-mission.xml`. Without that mount the FSW kept the image's app list
+(24 `CFE_APP`s with the mission config vs 29 with the research config, missing `arducam`, `cfdp`,
+`sbn`, `spacecop`, `syn`). Not built by any config: an `onair` `.so` (it runs as its own Python
+container) and `libcmdbus-bridge_sim.so` (`nos-sim-bridge` logs "did NOT load plug-in library").
+Re-check the startup-script-only claim when bumping `NOS3_GIT_COMMIT`. `<fsw>fprime` would change the
+build, but the Containerfile passes `FSW_SOFTWARE` while the Makefile tests `FLIGHT_SOFTWARE`, so it
+would still build cFS.
 
 Names above are the `LOCAL_BUILD=true` (default) names. They come from the Taskfile
 (`<registry>/<name>:<tag>`): `IMAGE_REGISTRY` is empty for `LOCAL_BUILD=true` and `ghcr.io/haisamido`
