@@ -182,6 +182,7 @@ flowchart LR
         Radio --> Crypto["nos3-cryptolib"]
         YAMCS["nos3-gsw"] --> Crypto
         YAMCS --> OpenMCT["nos3-openmct"]
+        FSW --> OnAir["nos3-onair"]
     end
 ```
 

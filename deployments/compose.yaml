@@ -130,6 +130,12 @@ services:
     env_file:
       - ./.env
     attach: true
+    # onair's SBN client resolves sc01-nos-fsw and connects to the FSW's SBN (port 2234) once, at
+    # start, with no retry; started before the FSW it fails and stays idle. SBN and onair are only
+    # loaded when enabled in the spacecraft config (sc-research-config.xml enables both).
+    depends_on:
+      nos3-fsw:
+        condition: service_healthy
     container_name: ${COMPOSE_PROJECT_NAME}-onair
     hostname: ${COMPOSE_PROJECT_NAME}-onair
     working_dir: /home/nos3/builds/nos3/fsw/build/exe/cpu1

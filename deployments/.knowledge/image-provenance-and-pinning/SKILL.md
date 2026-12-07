@@ -36,7 +36,9 @@ host's generated `cpu1_cfe_es_startup.scr` read-only over `cf/cfe_es_startup.scr
 sims all follow the host `cfg/nos3-mission.xml`. Without that mount the FSW kept the image's app list
 (24 `CFE_APP`s with the mission config vs 29 with the research config, missing `arducam`, `cfdp`,
 `sbn`, `spacecop`, `syn`). Not built by any config: an `onair` `.so` (it runs as its own Python
-container) and `libcmdbus-bridge_sim.so` (`nos-sim-bridge` logs "did NOT load plug-in library").
+container, `nos3-onair`, which reaches the FSW through SBN on port 2234 via the `sc01-nos-fsw`
+alias; it connects once at start, so compose starts it after `nos3-fsw` is healthy, and it only
+connects when the config enables `sbn`, as `sc-research-config.xml` does) and `libcmdbus-bridge_sim.so` (`nos-sim-bridge` logs "did NOT load plug-in library").
 Re-check the startup-script-only claim when bumping `NOS3_GIT_COMMIT`. `<fsw>fprime` would change the
 build, but the Containerfile passes `FSW_SOFTWARE` while the Makefile tests `FLIGHT_SOFTWARE`, so it
 would still build cFS.
