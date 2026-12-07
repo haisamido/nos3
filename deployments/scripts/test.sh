@@ -26,17 +26,18 @@ echo "START_DATETIME=${START_DATETIME} -> START_TIME=${START_TIME} (J2000 second
 
 # 
 START_TIME='814254200.0'
+NOS3_MODE=deployment
 
 task env:generate PROJECT=nos3 FLEET=nos3 MISSION=m01 SPACECRAFT=sc01 FORTYTWO_HOST_PORT=30090 YAMCS_HOST_PORT=8090  OPENMCT_HOST_PORT=9000;
-  task docker:doitall START_TIME="${START_TIME}";
+  task docker:doitall START_TIME="${START_TIME}" NOS3_MODE=${NOS3_MODE};
   task env:set:defaults 
 
 task env:generate PROJECT=nos3 FLEET=nos3 MISSION=m01 SPACECRAFT=sc02 FORTYTWO_HOST_PORT=30091 YAMCS_HOST_PORT=8091  OPENMCT_HOST_PORT=9001;
-  task docker:doitall START_TIME="${START_TIME}";
+  task docker:doitall START_TIME="${START_TIME}" NOS3_MODE=${NOS3_MODE};
   task env:set:defaults 
 
 task env:generate PROJECT=nos3 FLEET=nos3 MISSION=m01 SPACECRAFT=sc03 FORTYTWO_HOST_PORT=30092 YAMCS_HOST_PORT=8092  OPENMCT_HOST_PORT=9002;
-  task docker:doitall START_TIME="${START_TIME}";
+  task docker:doitall START_TIME="${START_TIME}" NOS3_MODE=${NOS3_MODE};
   task env:set:defaults 
 
 exit 0
