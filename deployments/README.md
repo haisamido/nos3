@@ -39,7 +39,7 @@ task: Available tasks for this project:
 * clean:                                clean nos3 configuration
 * docker:clean:                         clean images, cache, volumes, and networks
 * config:                               configure nos3 by running config.sh
-* config-nos3-mission:                  configure nos3-mission.xml to set start-time
+* config-nos3-mission:                  configure nos3-mission.xml to set start-time, gsw, fsw and sc-1-cfg (see [Configuration Flow](docs/FlowDiagram.md#configuration-flow))
 * default:                              Shows this help message
 * docker:down:                          Bring down nos3   (alias: docker:stop)
 * docker:doitall:                       docker:down, then docker:up   (alias: docker:restart:all)

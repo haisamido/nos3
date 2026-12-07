@@ -35,5 +35,7 @@ differs only in `deployments/` plus one `.gitignore` line.
    components (e.g. `GENERIC_RADIO_42_PROVIDER` needs a CommLink-capable 42).
 5. Pin to the release tag (`v1_07_06`), not `main`/`dev`. At 2026-12 `main`, `dev` and `v1_07_06`
    had identical trees, but branches move.
-6. After `task docker:up`, `cfg/nos3-mission.xml` is rewritten (start-time, gsw); don't commit it
-   (`git restore cfg/nos3-mission.xml`).
+6. After `task docker:up`, `cfg/nos3-mission.xml` is rewritten (start-time, gsw, fsw, and sc-1-cfg
+   from `NOS3_SC_CFG_FILE` in `scripts/env.sh`); don't commit it (`git restore cfg/nos3-mission.xml`).
+   On a bump, check that upstream's default `<sc-1-cfg>` still matches the default in `env.sh`.
+   See `docs/FlowDiagram.md` "Configuration Flow".

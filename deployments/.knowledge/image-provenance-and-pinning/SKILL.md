@@ -33,7 +33,8 @@ above the `!` in `cfg/build/nos3_defs/cpu1_cfe_es_startup.scr`, switch 42 IPC en
 `<active>`. Comparing the image's `cfg/build/nos3_defs/` with a host build for `sc-research-config.xml`,
 only that startup script differed (headers, cmake files and tables identical), so `nos3-fsw` mounts the
 host's generated `cpu1_cfe_es_startup.scr` read-only over `cf/cfe_es_startup.scr`: the FSW, 42 and the
-sims all follow the host `cfg/nos3-mission.xml`. Without that mount the FSW kept the image's app list
+sims all follow the host `cfg/nos3-mission.xml` (whose `<sc-1-cfg>` `task config-nos3-mission` sets from
+`NOS3_SC_CFG_FILE` in `scripts/env.sh`). Without that mount the FSW kept the image's app list
 (24 `CFE_APP`s with the mission config vs 29 with the research config, missing `arducam`, `cfdp`,
 `sbn`, `spacecop`, `syn`). Not built by any config: an `onair` `.so` (it runs as its own Python
 container, `nos3-onair`, which reaches the FSW through SBN on port 2234 via the `sc01-nos-fsw`

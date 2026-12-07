@@ -519,7 +519,7 @@ tasks:
     silent: true
 
   config-nos3-mission:
-    desc: configure nos3-mission.xml to set start-time
+    desc: configure nos3-mission.xml to set start-time, gsw, fsw and sc-1-cfg (from NOS3_SC_CFG_FILE)
     deps:
       - env:create
     cmds:
@@ -534,9 +534,10 @@ tasks:
           exit 1
         fi
         source {{.ENVIRO_FILE}} && \
-          ${SED} -Ei 's/(\s*)(\<start\-time\>).*(\<start\-time\>)/\1\2>'${START_TIME}'<\/\3/g' ../cfg/nos3-mission.xml && \
-          ${SED} -Ei 's/(\s*)(\<gsw\>).*(\<gsw\>)/\1\2>'${GSW_SOFTWARE}'<\/\3/g' ../cfg/nos3-mission.xml && \
-          ${SED} -Ei 's/(\s*)(\<fsw\>).*(\<fsw\>)/\1\2>'${FSW_SOFTWARE}'<\/\3/g' ../cfg/nos3-mission.xml
+          ${SED} -Ei 's/(\s*)(\<start\-time\>).*(\<start\-time\>)/\1\2>'${START_TIME}'<\/\3/g' ${NOS3_MISSION_CFG_FILE} && \
+          ${SED} -Ei 's/(\s*)(\<gsw\>).*(\<gsw\>)/\1\2>'${GSW_SOFTWARE}'<\/\3/g' ${NOS3_MISSION_CFG_FILE} && \
+          ${SED} -Ei 's/(\s*)(\<fsw\>).*(\<fsw\>)/\1\2>'${FSW_SOFTWARE}'<\/\3/g' ${NOS3_MISSION_CFG_FILE} && \
+          ${SED} -Ei 's|(<sc-1-cfg>).*(</sc-1-cfg>)|\1'${NOS3_SC_CFG_FILE#${NOS3_CFG_PATH}/cfg/}'\2|' ${NOS3_MISSION_CFG_FILE}
     silent: true
 
   submodule-update:

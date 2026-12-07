@@ -31,6 +31,10 @@ FSW_SOFTWARE=cfs
 # This is to define either the standard path, i.e. ${PWD}/nos3, or a local definition
 NOS3_CFG_PATH=..
 NOS3_MISSION_CFG_FILE=../cfg/nos3-mission.xml
+# Spacecraft config written to <sc-1-cfg> in cfg/nos3-mission.xml by task config-nos3-mission.
+# First line = upstream's default; uncomment a later line to override it.
+NOS3_SC_CFG_FILE=../cfg/spacecraft/sc-mission-config.xml
+#NOS3_SC_CFG_FILE=../cfg/spacecraft/sc-research-config.xml
 
 NOS3_GIT_URL=https://github.com/nasa/nos3
 NOS3_GIT_COMMIT=v1_07_06
@@ -95,6 +99,7 @@ NOS3_BASE_DIR=${NOS3_BASE_DIR}
 # This is to define either the standard path, i.e. ${PWD}/nos3, or a local definition
 NOS3_CFG_PATH=${NOS3_CFG_PATH}
 NOS3_MISSION_CFG_FILE=${NOS3_MISSION_CFG_FILE}
+NOS3_SC_CFG_FILE=${NOS3_SC_CFG_FILE}
 
 # Simulation specific configurations
 SIM_T0_DATETIME="${SIM_T0_DATETIME}"
