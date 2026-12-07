@@ -17,6 +17,9 @@ vars:
   # (task docker:doitall NOS3_MODE=deployment) reaches env.sh, which applies its own default (dev).
   # Declared first: a template only sees vars declared above it (NOS3_MODE_TAG, IMAGE_TAG use it).
   NOS3_MODE: ''
+  # Mission start time override in J2000 seconds (task docker:doitall START_TIME=849945599). Empty = now + 30 s,
+  # computed by scripts/env.sh. Same literal-empty rule as NOS3_MODE so the CLI value wins.
+  START_TIME: ''
 
   PROJECT: '{{.PROJECT | default "nos3"}}'
   FLEET: '{{.PROJECT | default "nos3"}}'
@@ -585,6 +588,7 @@ tasks:
 
         export SC_ENVIRO={{.SC_ENVIRO}}
         export NOS3_MODE={{.NOS3_MODE}}
+        export START_TIME={{.START_TIME}}
 
         export FORTYTWO_HOST={{.FORTYTWO_HOST}}
         export FORTYTWO_PORT={{.FORTYTWO_PORT}}
@@ -613,7 +617,11 @@ tasks:
   nos3:config:
     desc: configure nos3 by running config.sh
     cmds:
-      - cd ../ && ./scripts/cfg/config.sh
+      # Run with plain bash: the upstream shebang is `#!/bin/bash -i`. An interactive shell turns on job
+      # control and grabs the terminal, so the calling script (scripts/test.sh) was stopped by SIGTTIN after
+      # the first spacecraft (exit 149). config.sh does not need an interactive shell.
+      # - cd ../ && ./scripts/cfg/config.sh
+      - cd ../ && bash ./scripts/cfg/config.sh
     silent: true
 
   nos3:clean:

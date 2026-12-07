@@ -81,7 +81,19 @@ OPENMCT_HOST_PORT=${OPENMCT_HOST_PORT:-9000}
 # Time specific derivations
 TIME_OFFSET_SECONDS=+30 # to simulate 30 seconds into the future from SIM_T0_DATETIME
 J2000_REFERENCE_DATETIME="2000-01-01 12:00:00 UTC"
-SIM_T0_EPOCH_SECONDS=$(${DATE} -ud "${SIM_T0_DATETIME} ${TIME_OFFSET_SECONDS} seconds" +"%s")
+J2000_EPOCH_SECONDS=$(${DATE} -ud "${J2000_REFERENCE_DATETIME}" +"%s")
+# START_TIME (optional, J2000 seconds, e.g. task docker:doitall START_TIME=849945599) overrides now + offset.
+# Fractional seconds are truncated.
+if [ -n "${START_TIME}" ]; then
+  case "${START_TIME}" in
+    *[!0-9.]*|*.*.*|.*) echo "error: START_TIME must be J2000 seconds (e.g. 849945599), got '${START_TIME}'" >&2; exit 1 ;;
+  esac
+  TIME_OFFSET_SECONDS=+0
+  SIM_T0_EPOCH_SECONDS=$(( J2000_EPOCH_SECONDS + ${START_TIME%%.*} ))
+  SIM_T0_DATETIME="$(${DATE} -ud "@${SIM_T0_EPOCH_SECONDS}" +"%Y-%m-%d %H:%M:%S UTC")"
+else
+  SIM_T0_EPOCH_SECONDS=$(${DATE} -ud "${SIM_T0_DATETIME} ${TIME_OFFSET_SECONDS} seconds" +"%s")
+fi
 SIM_T0_EPOCH_MILLISECONDS=$( expr ${SIM_T0_EPOCH_SECONDS} \* 1000 )
 SIM_TF_EPOCH_MILLISECONDS=$( expr ${SIM_T0_EPOCH_MILLISECONDS} + ${TIME_INTERVAL} \* 1000 )
 J2000_EPOCH_SECONDS=$(${DATE} -ud "${J2000_REFERENCE_DATETIME}" +"%s")

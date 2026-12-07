@@ -195,7 +195,7 @@ containers use. Its steps run in this order: `submodule-update`, `env:generate`,
 ```mermaid
 flowchart LR
     subgraph EnvSh["deployments/scripts/env.sh"]
-        T0["SIM_T0_DATETIME = now<br/>TIME_OFFSET_SECONDS = +30<br/>J2000_REFERENCE_DATETIME"]
+        T0["SIM_T0_DATETIME = now<br/>TIME_OFFSET_SECONDS = +30<br/>J2000_REFERENCE_DATETIME<br/>(or START_TIME=&lt;J2000 s&gt; from the CLI)"]
         SW["GSW_SOFTWARE = yamcs<br/>FSW_SOFTWARE = cfs"]
         SC["NOS3_SC_CFG_FILE =<br/>../cfg/spacecraft/sc-research-config.xml"]
     end
@@ -241,7 +241,11 @@ flowchart LR
 
 - `cfg/nos3-mission.xml` is the only upstream file the tasks edit, and only these four values. It shows
   as modified after every `docker:up`; don't commit it (`git restore cfg/nos3-mission.xml`).
-- `<start-time>` changes on every run: now + 30 s, in J2000 seconds.
+- `<start-time>` changes on every run: now + 30 s, in J2000 seconds. To pin it, pass J2000 seconds on
+  the CLI, e.g. `task docker:doitall START_TIME=814254200` (fraction truncated, no +30 s offset);
+  `scripts/test.sh` converts an ISO 8601 `START_DATETIME` to this value.
+- `nos3:config` runs upstream `config.sh` as `bash ./scripts/cfg/config.sh`: its `#!/bin/bash -i` shebang
+  otherwise grabs the terminal and a calling script is stopped by SIGTTIN (exit 149).
 - `<sc-1-cfg>` comes from `NOS3_SC_CFG_FILE` (relative to `deployments/`; written relative to `cfg/`).
   `env.sh` sets upstream's default (`sc-mission-config.xml`) first; uncomment the line after it to
   override (e.g. `sc-research-config.xml`), then `task docker:doitall`.

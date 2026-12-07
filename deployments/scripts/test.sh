@@ -1,13 +1,45 @@
 #! /usr/bin/env bash
 
-task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms1 FORTYTWO_HOST_PORT=30090 YAMCS_HOST_PORT=8090  OPENMCT_HOST_PORT=9000;
-  task docker:up
+# GNU date is required (-d, %N). On macOS use gdate from coreutils.
+if date --version >/dev/null 2>&1; then
+  DATE=date
+elif command -v gdate >/dev/null 2>&1; then
+  DATE=gdate
+else
+  echo "error: GNU date is required; on macOS run: brew install coreutils" >&2
+  exit 1
+fi
 
-task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms2 FORTYTWO_HOST_PORT=30091 YAMCS_HOST_PORT=8091  OPENMCT_HOST_PORT=9001;
-  task docker:up
+# Mission start as ISO 8601 (UTC if no zone given), e.g. 2025-10-20, 2025-10-20T12:00:00Z
+START_DATETIME="2025-10-20T17:43:20Z"
+#START_DATETIME=$(${DATE} -u +"%FT%TZ")
 
-task env:generate PROJECT=ssmo FLEET=ssmo MISSION=mms SPACECRAFT=mms3 FORTYTWO_HOST_PORT=30092 YAMCS_HOST_PORT=8092  OPENMCT_HOST_PORT=9002;
-  task docker:up
+J2000_REFERENCE_DATETIME="2000-01-01 12:00:00 UTC"
+J2000_EPOCH_SECONDS=$(${DATE} -ud "${J2000_REFERENCE_DATETIME}" +"%s")
+
+# ISO 8601 -> J2000 seconds, what <start-time> in nos3-mission.xml expects
+[ -n "${START_DATETIME}" ] || { echo "error: START_DATETIME is empty" >&2; exit 1; }
+T0_EPOCH_SECONDS=$(${DATE} -ud "${START_DATETIME}" +"%s") || { echo "error: START_DATETIME is not a valid ISO 8601 date: '${START_DATETIME}'" >&2; exit 1; }
+START_TIME=$(( T0_EPOCH_SECONDS - J2000_EPOCH_SECONDS ))
+
+echo "START_DATETIME=${START_DATETIME} -> START_TIME=${START_TIME} (J2000 seconds)"
+
+# 
+START_TIME='814254200.0'
+
+task env:generate PROJECT=nos3 FLEET=nos3 MISSION=m01 SPACECRAFT=sc01 FORTYTWO_HOST_PORT=30090 YAMCS_HOST_PORT=8090  OPENMCT_HOST_PORT=9000;
+  task docker:doitall START_TIME="${START_TIME}";
+  task env:set:defaults 
+
+task env:generate PROJECT=nos3 FLEET=nos3 MISSION=m01 SPACECRAFT=sc02 FORTYTWO_HOST_PORT=30091 YAMCS_HOST_PORT=8091  OPENMCT_HOST_PORT=9001;
+  task docker:doitall START_TIME="${START_TIME}";
+  task env:set:defaults 
+
+task env:generate PROJECT=nos3 FLEET=nos3 MISSION=m01 SPACECRAFT=sc03 FORTYTWO_HOST_PORT=30092 YAMCS_HOST_PORT=8092  OPENMCT_HOST_PORT=9002;
+  task docker:doitall START_TIME="${START_TIME}";
+  task env:set:defaults 
+
+exit 0
 
 # Helm Chart stuff
 
