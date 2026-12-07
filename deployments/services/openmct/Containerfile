@@ -1,65 +1,75 @@
+# syntax=docker/dockerfile:1
+#
+# Stages (compose sets target: ${NOS3_MODE}):
+#   base        IMAGE_URI + runtime packages + the ENV both targets share (set once here)
+#   build       base + dev tools, nvm/node, the openmct-yamcs clone and its npm build
+#   deployment  base + only the node install and the built /opt/openmct (node_modules included:
+#               entrypoint.sh runs npm start), without .git
+#   dev         build as is: git history, nvm, npm cache, dev tools (last stage = default target)
+#
+# Proxies: HTTP_PROXY, HTTPS_PROXY and NO_PROXY are Docker's predefined build args, so every RUN
+# gets them without an ARG, and they are not baked into the images.
+
 ARG IMAGE_URI=docker.io/library/ubuntu:25.04
-
-FROM ${IMAGE_URI}
-
-#--- PROXY CONFIG (if needed)
-ARG HTTPS_PROXY
-ARG HTTP_PROXY
-ARG NO_PROXY
-ARG DEPLOYMENT_ENVIRO
-
-ENV HTTPS_PROXY=${HTTPS_PROXY}
-ENV HTTP_PROXY=${HTTP_PROXY}
-ENV NO_PROXY=${NO_PROXY}
-ENV DEPLOYMENT_ENVIRO=${DEPLOYMENT_ENVIRO}
-
-# Install dependencies
-RUN apt-get update && \
-    apt-get -y install \
-        sudo git curl && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-
-# Set working directory
-WORKDIR /opt
-
-# Install nvm and node
 ARG NVM_VERSION
 ARG NODE_VERSION
-
-ENV NVM_VERSION=${NVM_VERSION}
-ENV NVM_URL=https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh
-ENV NVM_DIR=/opt/nvm
-RUN mkdir -p $NVM_DIR
-
-ENV NODE_VERSION=${NODE_VERSION}
-ENV NODE_PATH=$NVM_DIR/versions/node/${NODE_VERSION}/bin
-ENV PATH=${NVM_DIR}:${NODE_PATH}:${PATH}
-
-# Install nvm and node
-WORKDIR /opt
-RUN curl -o- ${NVM_URL} | bash 
-RUN . ${NVM_DIR}/nvm.sh && nvm install ${NODE_VERSION}
-
-# Clone openmct-yamcs repo
 ARG GIT_URL
 ARG GIT_COMMIT
+ARG DEPLOYMENT_ENVIRO
 
+################################################################################
+FROM ${IMAGE_URI} AS base
+################################################################################
+ARG NVM_VERSION
+ARG NODE_VERSION
+ARG GIT_URL
+ARG GIT_COMMIT
+ARG DEPLOYMENT_ENVIRO
+
+ENV DEPLOYMENT_ENVIRO=${DEPLOYMENT_ENVIRO}
 ENV GIT_URL=${GIT_URL}
 ENV GIT_COMMIT=${GIT_COMMIT}
+ENV NVM_VERSION=${NVM_VERSION}
+ENV NVM_DIR=/opt/nvm
+ENV NODE_VERSION=${NODE_VERSION}
+ENV NODE_PATH=${NVM_DIR}/versions/node/${NODE_VERSION}/bin
+ENV PATH=${NVM_DIR}:${NODE_PATH}:${PATH}
 
-RUN git clone --recurse-submodules -b ${GIT_COMMIT} -j2 ${GIT_URL} openmct
-
-# Set working directory to the cloned repo
-WORKDIR /opt/openmct
-
-# Install dependencies and build openmct-yamcs
-RUN ${NODE_PATH}/npm install -loglevel verbose
-RUN ${NODE_PATH}/npm run build:example:master -loglevel verbose
-
-# Install dependencies
+# curl for the compose healthcheck, procps for the entrypoint's pkill
 RUN apt-get update && \
-    apt-get -y install \
-        sudo iputils-ping vim netcat-traditional tmux tree && \
+    apt-get -y install --no-install-recommends curl procps ca-certificates && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt
+
+################################################################################
+FROM base AS build
+################################################################################
+RUN apt-get update && \
+    apt-get -y install sudo git iputils-ping vim netcat-traditional tmux tree && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# nvm and node
+RUN mkdir -p ${NVM_DIR} && \
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/${NVM_VERSION}/install.sh | bash && \
+    . ${NVM_DIR}/nvm.sh && nvm install ${NODE_VERSION}
+
+# openmct-yamcs
+RUN git clone --recurse-submodules -b ${GIT_COMMIT} -j2 ${GIT_URL} openmct
+
+WORKDIR /opt/openmct
+RUN npm install -loglevel verbose
+RUN npm run build:example:master -loglevel verbose
+
+################################################################################
+FROM base AS deployment
+################################################################################
+COPY --from=build ${NVM_DIR}/versions/node/${NODE_VERSION}/ ${NVM_DIR}/versions/node/${NODE_VERSION}/
+COPY --from=build --exclude=.git /opt/openmct/ /opt/openmct/
+WORKDIR /opt/openmct
+
+################################################################################
+FROM build AS dev
+################################################################################

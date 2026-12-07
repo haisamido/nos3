@@ -115,7 +115,36 @@ Delivery shows in the FSW log as `***ADCS*** Changed mode to: 2` and in the `/GE
 
 ## Diagrams
 
-Ignore the below for now
+### Image builds (NOS3_MODE)
+
+`task docker:doitall` builds `:dev` images (full build stages: sources, git, toolchains);
+`task docker:doitall NOS3_MODE=deployment` builds slim `:deployment` images that copy in only the
+build outputs. Compose picks the Containerfile target from `NOS3_MODE`; see
+`.knowledge/image-provenance-and-pinning/SKILL.md` for what each image contains.
+
+```mermaid
+graph LR
+  subgraph nos3-base
+    N64[ivvitc/nos3-64] -->|FROM| NB[build: cFS, sims, cryptolib]
+    NB --> ND[nos3-base:dev]
+    U1[ubuntu:22.04] -->|FROM| NR[deployment]
+    NB -.->|COPY outputs| NR --> NDep[nos3-base:deployment]
+  end
+  subgraph "fortytwo / yamcs / openmct"
+    U2[ubuntu] -->|FROM| B[base: runtime pkgs + ENV]
+    B --> BL[build: toolchain, clone, compile] --> D[":dev"]
+    B --> DEP[deployment] --> DT[":deployment"]
+    BL -.->|COPY outputs| DEP
+  end
+  N64 -.->|NOS Engine libs| B
+  G[nasa/nos3 components @ NOS3_GIT_COMMIT] -.->|XTCE| B
+  M{NOS3_MODE} -->|target| D
+  M -->|target| DT
+```
+
+### Older diagrams
+
+Ignore the below for now. The first one (image lineage) is superseded by "Image builds" above.
 
 ```mermaid
 graph TD

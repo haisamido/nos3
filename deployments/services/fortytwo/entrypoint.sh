@@ -33,8 +33,10 @@ fi
 
 STARTUP_FOLDER=${STARTUP_FOLDER:-NO3InOut}
 
+# 42's output is also kept in /tmp/42.log, and the xterm stays open after 42 exits, so a crash
+# can be read (docker exec ... cat /tmp/42.log) instead of disappearing with the window
 cd /opt/nasa-itc/42 && \
-  xterm -e "./42 ${STARTUP_FOLDER}" &
+  xterm -e bash -c "./42 ${STARTUP_FOLDER} 2>&1 | tee /tmp/42.log; echo \"42 exited: \${PIPESTATUS[0]}\" | tee -a /tmp/42.log; sleep infinity" &
 
 echo "Started 42 with PID $!"
 

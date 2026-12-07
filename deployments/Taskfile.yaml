@@ -9,8 +9,15 @@ env:
   YAMCS_IMAGE_LATEST: '{{.YAMCS_IMAGE_LATEST}}'
   OPENMCT_IMAGE_LATEST: '{{.OPENMCT_IMAGE_LATEST}}'
   NOS3_IMAGE_LATEST: '{{.NOS3_IMAGE_LATEST}}'
+  # YAMCS_BUILD_BASE: '{{.YAMCS_BUILD_BASE}}'   # disabled: yamcs builds on its own base stage
 
 vars:
+  # Build mode for this run. Literal empty (not {{.NOS3_MODE}}) on purpose: a global var takes
+  # precedence over the dotenv value, so the previous .env cannot carry over; only a CLI value
+  # (task docker:doitall NOS3_MODE=deployment) reaches env.sh, which applies its own default (dev).
+  # Declared first: a template only sees vars declared above it (NOS3_MODE_TAG, IMAGE_TAG use it).
+  NOS3_MODE: ''
+
   PROJECT: '{{.PROJECT | default "nos3"}}'
   FLEET: '{{.PROJECT | default "nos3"}}'
   MISSION: '{{.MISSION | default "m01"}}'
@@ -31,7 +38,10 @@ vars:
   #   LOCAL_BUILD=true  -> no registry: nos3-base-fortytwo:dev, ...
   #   LOCAL_BUILD=false -> ghcr.io/haisamido/nos3-base-fortytwo:dev, ...
   IMAGE_REGISTRY: '{{if eq .LOCAL_BUILD "true"}}{{.IMAGE_REGISTRY | default ""}}{{else}}{{.IMAGE_REGISTRY | default "ghcr.io/haisamido"}}{{end}}'
-  IMAGE_TAG: '{{.IMAGE_TAG | default "dev"}}'
+  # Tag = build mode (dev or deployment, NOS3_MODE as normalized by scripts/env.sh), so both modes'
+  # images can sit side by side; IMAGE_TAG=... on the CLI still overrides it
+  NOS3_MODE_TAG: '{{if or (eq .NOS3_MODE "deploy") (eq .NOS3_MODE "deployment")}}deployment{{else}}dev{{end}}'
+  IMAGE_TAG: '{{.IMAGE_TAG | default .NOS3_MODE_TAG}}'
   IMAGE_PREFIX: '{{if .IMAGE_REGISTRY}}{{.IMAGE_REGISTRY}}/{{end}}'
   FORTYTWO_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-fortytwo:{{.IMAGE_TAG}}'
   YAMCS_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base-yamcs:{{.IMAGE_TAG}}'
@@ -39,6 +49,9 @@ vars:
   # NOTE: with LOCAL_BUILD=false this is ghcr.io/haisamido/nos3-base:dev, the same name as the frozen
   # image from the separate haisamido/nos3-base repo (still the 42 base). Resolve before publishing.
   NOS3_IMAGE_LATEST: '{{.IMAGE_PREFIX}}nos3-base:{{.IMAGE_TAG}}'
+  # Base yamcs is compiled on: dev = the nos3-base:dev image; deployment = the nos3-components stage
+  # of services/yamcs/Containerfile, so a deployment run builds no nos3-base:dev
+  # YAMCS_BUILD_BASE: '{{if eq .NOS3_MODE_TAG "deployment"}}nos3-components{{else}}{{.NOS3_IMAGE_LATEST}}{{end}}'  (disabled: yamcs builds on its own base stage)
 
   YAMCS_HOST_PORT: '{{.YAMCS_HOST_PORT | default "8090"}}'
   OPENMCT_HOST_PORT: '{{.OPENMCT_HOST_PORT | default "9000"}}'
@@ -69,10 +82,6 @@ vars:
 
   ENVIRO_SCRIPT: '{{.SCRIPTS_DIR}}/env.sh'
 
-  # Build mode for this run. Literal empty (not {{.NOS3_MODE}}) on purpose: a global var takes
-  # precedence over the dotenv value, so the previous .env cannot carry over; only a CLI value
-  # (task docker:doitall NOS3_MODE=deployment) reaches env.sh, which applies its own default (dev).
-  NOS3_MODE: ''
   ENVIRO_FILE: '{{.CONTAINER_DIR}}/.env'
   ENVIRO_TEMPLATE: '{{.TEMPLATES_DIR}}/env.template'
 
@@ -162,11 +171,11 @@ tasks:
       - setup-maven
       - set-permissions
     cmds:
-      # Its base image is the nos3-fsw image (NOS3_IMAGE_LATEST): build that first, then yamcs without --pull
-      - task: docker:build:fsw
+      # Self-contained (own base stage, both modes); no longer needs the nos3-base image first:
+      # - task: docker:build:fsw
       - |
         source {{.ENVIRO_FILE}} && \
-          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build nos3-gsw
+          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-gsw
     silent: true
 
   docker:build:openmct:
@@ -189,20 +198,17 @@ tasks:
     cmds:
       - |
         source {{.ENVIRO_FILE}} && \
-          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-fsw
+          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-base
     silent: true
 
   docker:build:
     aliases: [docker:build:all]
     desc: Build all images
     # Checked before anything runs (deps still run first, so keep these entry tasks' steps in cmds).
-    # Empty = env.sh default (dev). deploy/deployment is refused until its slim runtime stages exist
-    # (then drop the second check).
+    # Empty = env.sh default (dev).
     preconditions: &nos3_mode_check
       - sh: 'case "{{.NOS3_MODE}}" in ""|dev|development|deploy|deployment) exit 0 ;; *) exit 1 ;; esac'
         msg: 'NOS3_MODE must be dev, development, deploy or deployment, got "{{.NOS3_MODE}}"'
-      - sh: 'case "{{.NOS3_MODE}}" in deploy|deployment) exit 1 ;; *) exit 0 ;; esac'
-        msg: 'NOS3_MODE={{.NOS3_MODE}} is not implemented yet (no slim runtime stages); use dev'
     deps:
       - env:create
       - set-permissions
@@ -211,10 +217,9 @@ tasks:
       - '{{.CONTAINER_BIN}} pull docker.io/library/ubuntu:25.04'
       - |
         source {{.ENVIRO_FILE}} && \
-          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-fsw nos3-fortytwo nos3-openmct && \
-          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build nos3-gsw
-      # nos3-gsw (yamcs) is built FROM the nos3-fsw image (NOS3_IMAGE_LATEST), so it runs after it and
-      # without --pull (--pull would look for the locally built base image in a registry).
+          {{.CONTAINER_COMPOSE_BIN}} -f {{.COMPOSE_FILE}} build --pull nos3-base nos3-fortytwo nos3-openmct nos3-gsw
+      # Each image builds from its own Containerfile stages (base -> build -> dev / deployment); none
+      # is built FROM another locally built image any more, so they build together with --pull.
     silent: true
 
   set-permissions:

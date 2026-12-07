@@ -21,8 +21,19 @@ ARG NOS3_USER=nos3
 ARG FSW_SOFTWARE=cfs 
 ARG GSW_SOFTWARE=yamcs
 
+# Runtime base of the deployment target: the OS release of IMAGE_URI (Ubuntu 22.04), without its
+# compilers, headers and SDKs.
+ARG RUNTIME_IMAGE_URI=docker.io/library/ubuntu:22.04
+
+# Targets (compose sets target: ${NOS3_MODE}):
+#   dev         the full build image: sources, git history, build trees, toolchain (the default
+#               when no target is given, as before)
+#   deployment  RUNTIME_IMAGE_URI plus only what the services run: FSW exe tree, sims bin/lib,
+#               cryptolib standalone, NOS Engine/ITC libs, upstream scripts/
+# The yamcs image is always built FROM the dev image (it needs Java, Maven and the components).
+
 #------------------------------------------------------------------------------
-FROM ${IMAGE_URI} AS nos3-base
+FROM ${IMAGE_URI} AS build
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -127,3 +138,56 @@ RUN ./scripts/gsw/gsw_${GSW_SOFTWARE}_build.sh
 # No entrypoint is baked in: this image is shared by FSW, the sims, cryptolib and NOS Engine, and
 # each compose service sets its own command (nos3-fsw runs upstream scripts/fsw/fsw_respawn.sh).
 CMD ["bash"]
+
+################################################################################
+# deployment: slim runtime image
+################################################################################
+FROM ${RUNTIME_IMAGE_URI} AS deployment
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NOS3_USER
+
+# Only what the runtime uses (ARGs do not carry across FROM); the rest comes from compose environment:
+ENV LD_LIBRARY_PATH=/usr/local/lib
+
+# Shared libraries of core-cpu1, the cf/*.so apps, the sims, cryptolib standalone and
+# nos_engine_server_standalone (from ldd in the build image), plus the tools used by the compose
+# commands and healthchecks (pgrep/pidof, nc) and python3 for OnAIR.
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends \
+    libboost-filesystem1.74.0 libboost-program-options1.74.0 libboost-regex1.74.0 \
+    libboost-thread1.74.0 libboost-system1.74.0 libxerces-c3.2 libicu70 libssl3 \
+    libcurl3-gnutls libreadline8 libncurses6 libstdc++6 \
+    procps netcat-openbsd python3 python3-pip ca-certificates tzdata && \
+  pip3 install --no-cache-dir numpy redis && \
+  apt-get purge -y python3-pip && apt-get autoremove -y && \
+  apt-get clean && \
+  rm -rf /var/lib/apt/lists/*
+
+# NOS Engine and ITC common (packages nos_engine and itc-common in the build image), and the
+# libgcrypt/libgpg-error built into /usr/local/lib
+COPY --from=build /usr/lib/libnos_engine_*.so /usr/lib/libitc_*.so /usr/lib/
+COPY --from=build /usr/bin/nos_engine_server_standalone /usr/bin/nos_engine_log_config.xml /usr/bin/nos_engine_server_config.json /usr/bin/
+COPY --from=build /usr/local/lib/ /usr/local/lib/
+RUN ln -sf /usr/lib/libnos_engine_client.so /usr/lib/libnos_engine_client_cxx11.so && ldconfig
+
+RUN useradd -m ${NOS3_USER}
+
+# Same paths as in the build image, so compose commands, working_dirs and mounts are unchanged
+ARG NOS3_DIR=/home/${NOS3_USER}/builds/nos3
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} ${NOS3_DIR}/fsw/build/exe/       ${NOS3_DIR}/fsw/build/exe/
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} ${NOS3_DIR}/sims/build/bin/      ${NOS3_DIR}/sims/build/bin/
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} ${NOS3_DIR}/sims/build/lib/      ${NOS3_DIR}/sims/build/lib/
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} ${NOS3_DIR}/gsw/build/support/standalone ${NOS3_DIR}/gsw/build/support/standalone
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} ${NOS3_DIR}/gsw/build/src/libcryptolib.so ${NOS3_DIR}/gsw/build/src/libcryptolib.so
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} ${NOS3_DIR}/scripts/             ${NOS3_DIR}/scripts/
+COPY --from=build --chown=${NOS3_USER}:${NOS3_USER} /home/${NOS3_USER}/.nos3/42/     /home/${NOS3_USER}/.nos3/42/
+
+USER ${NOS3_USER}
+WORKDIR ${NOS3_DIR}
+CMD ["bash"]
+
+################################################################################
+# dev: the full build image (last stage = default target)
+################################################################################
+FROM build AS dev

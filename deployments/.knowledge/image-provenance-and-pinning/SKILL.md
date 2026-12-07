@@ -14,7 +14,7 @@ Values come from `scripts/env.sh`, which override Containerfile `ARG` defaults v
 |---|---|---|---|
 | `nos3-base-fortytwo:dev` | `ghcr.io/haisamido/nos3-base:dev` (`x-vnc` stage) | `nasa-itc/42` @ `FORTYTWO_GIT_COMMIT` | `nos3-fortytwo` |
 | `nos3-base-yamcs:dev` | `nos3-base:dev` (the NOS3 image, via `IMAGE_URI=${NOS3_IMAGE_LATEST}`; built after it) | `nasa-itc/nos3_yamcs_master` @ `nos3-dev` (moving; `v1_07_06` pins submodule `gsw/yamcs` at `7be4485`, branch tip was `dab4450` on 2026-12-04) | `nos3-gsw` |
-| `nos3-base:dev` (built from `services/nos3-base/`; was `nos3-base-local:dev`) | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
+| `nos3-base:dev` / `nos3-base:deployment` (built from `services/nos3-base/` by the build-only compose service `nos3-base`, profile `build`; target = `NOS3_MODE`; was `nos3-base-local:dev`) | `docker.io/ivvitc/nos3-64:20261021` (1.7.6 branch; `20251107` on the 1.7.4 branches) | `nasa/nos3` @ `NOS3_GIT_COMMIT` (`v1_07_06`) | `nos3-fsw` + 23 sim/engine services |
 | `nos3-base-openmct:dev` | `docker.io/library/ubuntu:25.04` | `akhenry/openmct-yamcs` @ `master` + `nasa/openmct` @ `master` (both moving) | `nos3-openmct` |
 
 The `nos3-base:dev` image has no baked-in entrypoint (`CMD ["bash"]`); each service sets its own
@@ -45,7 +45,7 @@ build, but the Containerfile passes `FSW_SOFTWARE` while the Makefile tests `FLI
 would still build cFS.
 
 Build mode: `NOS3_MODE` (`dev`|`development` = the full NOS3 image for every service, as now;
-`deploy`|`deployment` = slim per-role runtime images, planned, refused for now). Default in
+`deploy`|`deployment` = slim runtime images, see "Build modes" below). Default in
 `scripts/env.sh` (`dev`), override per run with `task docker:doitall NOS3_MODE=...`; `.env` records the
 canonical value of the last run. The Taskfile declares `NOS3_MODE: ''` as a literal so the previous
 `.env` (loaded via `dotenv:`) cannot carry over, and a shared precondition (`*nos3_mode_check`) on
@@ -56,12 +56,59 @@ their steps in `cmds:`.
 
 Names above are the `LOCAL_BUILD=true` (default) names. They come from the Taskfile
 (`<registry>/<name>:<tag>`): `IMAGE_REGISTRY` is empty for `LOCAL_BUILD=true` and `ghcr.io/haisamido`
-for `false`; `IMAGE_TAG` defaults to `dev`. The Taskfile `env:` passes `FORTYTWO_IMAGE_LATEST`,
+for `false`; `IMAGE_TAG` defaults to the mode (`dev` or `deployment`). The Taskfile `env:` passes `FORTYTWO_IMAGE_LATEST`,
 `YAMCS_IMAGE_LATEST`, `OPENMCT_IMAGE_LATEST`, `NOS3_IMAGE_LATEST` to compose (not via `.env`); compose
 falls back to the local names when run without `task`. `LOCAL_BUILD=false` only changes the names so
 far - nothing is published to or pulled from ghcr.io yet (only an old `nos3-base-yamcs:dev`, 2025-08-20,
 exists there). Kubernetes manifests and `helm/nos3/values.yaml` still use the old `ghcr.io/haisamido/...`
 names.
+
+## Build modes (dev vs deployment)
+
+Every `services/*/Containerfile` has a `dev` target (the full build image: sources, git, toolchains;
+last stage, so also the default) and a `deployment` target. Compose builds `target: ${NOS3_MODE:-dev}`;
+images are tagged `:dev` / `:deployment` side by side.
+
+fortytwo, yamcs and openmct share one layout, so ARG/ENV and runtime packages are written once:
+`base` (plain ubuntu + runtime packages + shared ENV) -> `build` (base + toolchain, clone, compile)
+-> `dev` (= build); `deployment` = base + `COPY --from=build` of only the outputs. ARG defaults are
+declared once before the first FROM; stages redeclare a bare `ARG` only where a line uses it.
+Proxies are not declared or baked in: HTTP(S)_PROXY / NO_PROXY are Docker predefined build args.
+nos3-base keeps `build` on the nos3-64 image (cFS/sims toolchain) with a separate slim
+`deployment` stage. Sizes (dev / deployment): nos3-base 15 GB / 1.7 GB, yamcs 1.8 GB / 0.5 GB,
+fortytwo 5.9 GB / 2.1 GB, openmct 1.9 GB / 1 GB.
+
+- fortytwo: no longer built on `ghcr.io/haisamido/nos3-base:dev`; NOS Engine/ITC libs are copied
+  from `NOS3_IMAGE_URI` (nos3-64, same nos_engine 1.6.2 / itc-common 1.10.2 as the FSW).
+- yamcs: no longer built on `nos3-base:dev` in either mode; its `components` stage (ubuntu + git)
+  clones `nasa/nos3` at `NOS3_GIT_COMMIT` with only the components/ submodules for the XTCE.
+  All four images build in one `docker compose build --pull` (none is FROM a local image).
+- nos3-base deployment: fsw/build/exe, sims/build/{bin,lib}, cryptolib standalone + libcryptolib.so,
+  scripts/, NOS Engine/ITC libs (`/usr/lib/libnos_engine_*`, `libitc_*`), `/usr/local/lib`
+  (libgcrypt), plus apt runtime libs found with `ldd` (boost 1.74, xerces, icu70, ...), python3 +
+  numpy/redis for OnAIR, procps/netcat for healthchecks, tzdata. Same paths as dev, so compose
+  commands and mounts are unchanged.
+- yamcs deployment: base (Java 17 JRE + components gsw/) + the self-contained Yamcs bundle `mvn install` puts in
+  `MAVEN_REPO_LOCAL/org/yamcs/nos3/*/nos3-*-bundle.tar.gz` (taken from the Maven repo because the
+  build tree layout differs between yamcs-nos3 versions: `target/` vs `nos3/target/`), unpacked as
+  YAMCS_HOME = working_dir, plus `components/*/gsw` (XTCE). `entrypoint.sh` runs `bin/yamcsd` when
+  present, `mvn yamcs:run` otherwise.
+- fortytwo deployment: VNC/X runtime, `feh` (fluxbox's fbsetbg pops up an error without a wallpaper
+  setter), the 42 binary + Model/World/Kit/InOut, and the NOS Engine/ITC libs with their
+  boost/xerces deps. 42 `dlopen()`s `libnos_engine_client_cxx11.so` in NOS3 time mode, so `ldd ./42`
+  does not show it; without it 42 exits "NOS3 shared object libraries required for NOS3 time mode
+  were not loaded", and Yamcs mission time goes bogus (year 3448 / 0001), which breaks `sidecar`'s
+  print. No git/compilers, so `RECOMPILE=true` is dev-only. 42's output is kept in `/tmp/42.log`.
+- `nos3-base` is a build-only compose service (profile `build`, first in compose.yaml); `nos3-fsw`
+  and the sims only reference the image. `docker compose build nos3-base` works without `--profile`.
+
+Gotchas found doing this:
+- Task: a var template only sees vars declared above it, so `NOS3_MODE: ''` is declared first
+  (`IMAGE_TAG` above it once resolved to `dev` and the slim build overwrote `nos3-base:dev`).
+- Ubuntu 22.04's git 2.34 rejects `git submodule update -j4`; use `--jobs 4`.
+- When checking a slim image, check `dlopen`ed libraries too (grep Source for `dlopen`), not only `ldd`.
+- The fortytwo healthcheck `pgrep -f 42` also matches the xterm/bash wrapper, so it stays healthy
+  after 42 dies.
 
 ## Moving refs bite
 

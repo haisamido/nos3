@@ -1,85 +1,116 @@
-# Base = the NOS3 FSW/sims image, so Java 17, Maven and COMPONENT_DIR's XTCE come from the same
-# NOS3 release the FSW is built from. compose passes IMAGE_URI=${NOS3_IMAGE_LATEST}; the default
-# is the locally built name, for a plain docker build.
-ARG IMAGE_URI=nos3-base:dev
+# syntax=docker/dockerfile:1
+#
+# Stages (compose sets target: ${NOS3_MODE}):
+#   components  RUNTIME_IMAGE_URI + git: nasa/nos3 at NOS3_GIT_COMMIT with only its components/
+#               submodules, for their gsw/ XTCE (same release as the FSW, so the MDB matches it)
+#   base        RUNTIME_IMAGE_URI + Java 17 runtime + the components' gsw/ folders at COMPONENT_DIR +
+#               the ENV both targets share (set once here)
+#   build       base + JDK, Maven, git and dev tools; yamcs-nos3 cloned and built (mvn install)
+#   deployment  base + the self-contained Yamcs bundle mvn install produced
+#               (MAVEN_REPO_LOCAL/org/yamcs/nos3/*/nos3-*-bundle.tar.gz), run with bin/yamcsd
+#   dev         build as is: clone, Maven repo, build tree; runs with mvn yamcs:run (default target)
+# services/yamcs/entrypoint.sh runs bin/yamcsd when it is there, mvn yamcs:run otherwise.
+#
+# Proxies: HTTP_PROXY, HTTPS_PROXY and NO_PROXY are Docker's predefined build args, so every RUN
+# gets them without an ARG, and they are not baked into the images.
 
-#------------------------------------------------------------------------------
+ARG RUNTIME_IMAGE_URI=docker.io/library/ubuntu:22.04
+
+# nasa/nos3 release for the components' XTCE; keep in sync with scripts/env.sh (compose passes them)
+ARG NOS3_GIT_URL=https://github.com/nasa/nos3
+ARG NOS3_GIT_COMMIT=v1_07_06
+
 ARG GIT_URL=https://github.com/nasa-itc/yamcs-nos3
 ARG GIT_COMMIT=dev
 
-#------------------------------------------------------------------------------
 ARG NOS3_USER=nos3
-ARG FLIGHT_SOFTWARE=cfs 
 ARG GSW_SOFTWARE=yamcs
-
-################################################################################
-FROM ${IMAGE_URI} AS nos3-yamcs
-################################################################################
-USER root
-
-ARG DEBIAN_FRONTEND=noninteractive
-
-#------------------------------------------------------------------------------
-# Proxy configs
-#------------------------------------------------------------------------------
+ARG FLIGHT_SOFTWARE=cfs
+ARG COMPONENT_DIR=/home/nos3/builds/nos3/components
+ARG MAVEN_REPO_LOCAL=/home/nos3/.nos3/.m2
 ARG MAVEN_HTTPS_PROXY
-ARG MAVEN_REPO_LOCAL
-ARG COMPONENT_DIR
-
-ARG HTTPS_PROXY
-ARG HTTP_PROXY
-ARG NO_PROXY
 ARG DEPLOYMENT_ENVIRO
 
-# =/home/${NOS3_USER}/.m2/repository
-ENV MAVEN_HTTPS_PROXY=${MAVEN_HTTPS_PROXY}
-ENV MAVEN_REPO_LOCAL=${MAVEN_REPO_LOCAL}
-ENV COMPONENT_DIR=${COMPONENT_DIR}
+################################################################################
+FROM ${RUNTIME_IMAGE_URI} AS components
+################################################################################
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NOS3_GIT_URL
+ARG NOS3_GIT_COMMIT
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends git ca-certificates && \
+  apt-get clean && \
+  rm -rf /var/lib/apt/lists/*
+RUN git -c advice.detachedHead=false clone --depth 1 -b ${NOS3_GIT_COMMIT} ${NOS3_GIT_URL} /nos3 && \
+  cd /nos3 && \
+  git submodule update --init --depth 1 --jobs 4 $(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '$2 ~ /^components\// {print $2}')
 
-ENV HTTPS_PROXY=${HTTPS_PROXY}
-ENV HTTP_PROXY=${HTTP_PROXY}
-ENV NO_PROXY=${NO_PROXY}
-ENV DEPLOYMENT_ENVIRO=${DEPLOYMENT_ENVIRO}
-
-#------------------------------------------------------------------------------
-# Git Configs
-#------------------------------------------------------------------------------
+################################################################################
+FROM ${RUNTIME_IMAGE_URI} AS base
+################################################################################
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NOS3_USER
+ARG GSW_SOFTWARE
+ARG FLIGHT_SOFTWARE
+ARG COMPONENT_DIR
+ARG MAVEN_REPO_LOCAL
+ARG MAVEN_HTTPS_PROXY
 ARG GIT_URL
 ARG GIT_COMMIT
-
-ENV GIT_URL=${GIT_URL}
-ENV GIT_COMMIT=${GIT_COMMIT}
-
-#------------------------------------------------------------------------------
-# NOS3 Configs
-#------------------------------------------------------------------------------
-ARG FLIGHT_SOFTWARE
-ARG GSW_SOFTWARE
-ARG NOS3_USER
-ARG YAMCS_PORT
+ARG DEPLOYMENT_ENVIRO
 
 ENV NOS3_USER=${NOS3_USER}
-ENV FLIGHT_SOFTWARE=${FLIGHT_SOFTWARE}
 ENV GSW_SOFTWARE=${GSW_SOFTWARE}
-ENV YAMCS_PORT=${YAMCS_PORT}  
-#------------------------------------------------------------------------------
+ENV FLIGHT_SOFTWARE=${FLIGHT_SOFTWARE}
+ENV COMPONENT_DIR=${COMPONENT_DIR}
+ENV MAVEN_REPO_LOCAL=${MAVEN_REPO_LOCAL}
+ENV MAVEN_HTTPS_PROXY=${MAVEN_HTTPS_PROXY}
+ENV GIT_URL=${GIT_URL}
+ENV GIT_COMMIT=${GIT_COMMIT}
+ENV DEPLOYMENT_ENVIRO=${DEPLOYMENT_ENVIRO}
+ENV YAMCS_HOME=/home/${NOS3_USER}/.nos3/${GSW_SOFTWARE}
 
-  # Switch to the newly created user
+# curl for the compose healthcheck, procps for the entrypoint's pkill
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends openjdk-17-jre-headless curl procps ca-certificates && \
+  apt-get clean && \
+  rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m ${NOS3_USER}
 USER ${NOS3_USER}
 
-#------------------------------------------------------------------------------
-# Install the GSW Software
-#------------------------------------------------------------------------------
-WORKDIR /home/${NOS3_USER}/.nos3
-RUN rm -rf /home/${NOS3_USER}/.nos3/${GSW_SOFTWARE}
-RUN git clone --recurse-submodules -b ${GIT_COMMIT} -j4 ${GIT_URL} ${GSW_SOFTWARE} && \
-  cd ./${GSW_SOFTWARE} && \
-    git fetch && \
-    git pull origin 
+# Only the components' gsw/ folders (XTCE), at COMPONENT_DIR as etc/yamcs.nos3.yaml expects
+RUN --mount=type=bind,from=components,source=/nos3/components,target=/mnt/components \
+  cd /mnt/components && \
+  for d in */gsw; do mkdir -p ${COMPONENT_DIR}/$d && cp -a $d/. ${COMPONENT_DIR}/$d/; done
 
-WORKDIR /home/${NOS3_USER}/.nos3/${GSW_SOFTWARE}
+RUN mkdir -p ${YAMCS_HOME}
+WORKDIR ${YAMCS_HOME}
+
+################################################################################
+FROM base AS build
+################################################################################
+ARG DEBIAN_FRONTEND=noninteractive
+USER root
+RUN apt-get update && \
+  apt-get install -y openjdk-17-jdk-headless maven git sudo vim tmux tree jq iputils-ping && \
+  apt-get clean && \
+  rm -rf /var/lib/apt/lists/*
+USER ${NOS3_USER}
+
+RUN git clone --recurse-submodules -b ${GIT_COMMIT} -j4 ${GIT_URL} ${YAMCS_HOME}
 COPY settings.xml ./settings.xml
-
 RUN mvn -X ${MAVEN_HTTPS_PROXY} -DskipTests -Dmaven.repo.local=${MAVEN_REPO_LOCAL} -DCOMPONENT_DIR=${COMPONENT_DIR} install
 
-#------------------------------------------------------------------------------
+################################################################################
+FROM base AS deployment
+################################################################################
+# Taken from the Maven repo (mvn install), not the build tree, whose layout differs between
+# yamcs-nos3 versions (target/ or nos3/target/)
+RUN --mount=type=bind,from=build,source=${MAVEN_REPO_LOCAL}/org/yamcs/nos3,target=/mnt/bundle \
+  tar -xzf $(ls /mnt/bundle/*/nos3-*-bundle.tar.gz | tail -1) -C ${YAMCS_HOME} --strip-components=1
+CMD ["bin/yamcsd"]
+
+################################################################################
+FROM build AS dev
+################################################################################

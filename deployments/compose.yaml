@@ -1,6 +1,38 @@
 name: ${COMPOSE_PROJECT_NAME}
 
 services:
+  # Build-only service: produces nos3-base:{dev,deployment} (NOS3_IMAGE_LATEST; target = NOS3_MODE),
+  # the shared image of nos3-fsw, onair, the sims, cryptolib, NOS Engine and the terminals, which
+  # only reference it by image. In the "build" profile, so `docker compose up` never starts it;
+  # `docker compose build nos3-base` (task docker:build / docker:build:fsw) still builds it, since
+  # naming a service activates its profile.
+  nos3-base:
+    image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
+    profiles: ["build"]
+    build:
+      context: ./services/nos3-base
+      dockerfile: Containerfile
+      # dev = full build image, deployment = slim runtime (NOS3_MODE in .env, from scripts/env.sh)
+      target: ${NOS3_MODE:-dev}
+      args:
+
+        DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
+        HTTPS_PROXY: ${HTTPS_PROXY}
+        HTTP_PROXY: ${HTTP_PROXY}
+        NO_PROXY: ${NO_PROXY}
+        MAVEN_HTTPS_PROXY: ${MAVEN_HTTPS_PROXY}
+
+        GIT_URL: ${NOS3_GIT_URL}
+        GIT_COMMIT: ${NOS3_GIT_COMMIT}
+        
+        NOS3_USER: ${NOS3_USER}
+        BASE_DIR: ${NOS3_BASE_DIR}
+        IMAGE_URI: ${NOS3_IMAGE_URI}
+        FSW_SOFTWARE: ${FSW_SOFTWARE}
+        GSW_SOFTWARE: ${GSW_SOFTWARE}
+        LD_LIBRARY_PATH: /usr/local/lib
+        GROUND_SOFTWARE: ${GSW_SOFTWARE}
+
   nos3-fortytwo:
     image: ${FORTYTWO_IMAGE_LATEST:-nos3-base-fortytwo:dev}
     env_file:
@@ -8,12 +40,16 @@ services:
     build:
       context: ./services/fortytwo
       dockerfile: Containerfile
+      # dev = full build image, deployment = slim runtime (NOS3_MODE in .env, from scripts/env.sh)
+      target: ${NOS3_MODE:-dev}
       args:
         DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
         HTTPS_PROXY: ${HTTPS_PROXY}
         HTTP_PROXY: ${HTTP_PROXY}
         NO_PROXY: ${NO_PROXY}
         MAVEN_HTTPS_PROXY: ${MAVEN_HTTPS_PROXY}
+        # Source of the NOS Engine libs (same image as nos3-base, so the same NOS Engine version)
+        NOS3_IMAGE_URI: ${NOS3_IMAGE_URI}
         GIT_URL: ${FORTYTWO_GIT_URL}
         GIT_COMMIT: ${FORTYTWO_GIT_COMMIT}
         GIT_FOLDER: ${FORTYTWO_GIT_FOLDER:-42}
@@ -68,6 +104,8 @@ services:
     build:
       context: ./services/yamcs
       dockerfile: Containerfile
+      # dev = full build image, deployment = slim runtime (NOS3_MODE in .env, from scripts/env.sh)
+      target: ${NOS3_MODE:-dev}
       args:
         DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
         HEALTHCHECK_PORT: ${HEALTHCHECK_PORT}
@@ -81,8 +119,14 @@ services:
         GSW_SOFTWARE: ${GSW_SOFTWARE}
         GIT_URL: ${YAMCS_GIT_URL}
         GIT_COMMIT: ${YAMCS_GIT_COMMIT}
-        # Base = the NOS3 FSW/sims image built by nos3-fsw (task docker:build builds it first)
-        IMAGE_URI: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
+        # Both targets build on the Containerfile's own base stage (ubuntu + Java 17); the
+        # components' XTCE come from nasa/nos3 at NOS3_GIT_COMMIT (same release as the FSW), so
+        # yamcs no longer needs nos3-base:dev or the nos3-64 image. Former base args, disabled:
+        # IMAGE_URI: ${YAMCS_BUILD_BASE:-nos3-base:dev}
+        # NOS3_IMAGE_URI: ${NOS3_IMAGE_URI}
+        NOS3_GIT_URL: ${NOS3_GIT_URL}
+        NOS3_GIT_COMMIT: ${NOS3_GIT_COMMIT}
+        NOS3_USER: ${NOS3_USER}
     healthcheck:
       test: ["CMD-SHELL", "curl http://${YAMCS_HOST}:${YAMCS_PORT}/api"]
       interval: 10s
@@ -164,28 +208,6 @@ services:
     image: ${NOS3_IMAGE_LATEST:-nos3-base:dev}
     env_file:
       - ./.env
-    build:
-      context: ./services/nos3-base
-      dockerfile: Containerfile
-      args:
-
-        DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
-        HTTPS_PROXY: ${HTTPS_PROXY}
-        HTTP_PROXY: ${HTTP_PROXY}
-        NO_PROXY: ${NO_PROXY}
-        MAVEN_HTTPS_PROXY: ${MAVEN_HTTPS_PROXY}
-
-        GIT_URL: ${NOS3_GIT_URL}
-        GIT_COMMIT: ${NOS3_GIT_COMMIT}
-        
-        NOS3_USER: ${NOS3_USER}
-        BASE_DIR: ${NOS3_BASE_DIR}
-        IMAGE_URI: ${NOS3_IMAGE_URI}
-        FSW_SOFTWARE: ${FSW_SOFTWARE}
-        GSW_SOFTWARE: ${GSW_SOFTWARE}
-        LD_LIBRARY_PATH: /usr/local/lib
-        GROUND_SOFTWARE: ${GSW_SOFTWARE}
-
     healthcheck:
       test: ["CMD-SHELL", "/usr/bin/pgrep core-cpu1"]
       interval: 10s
@@ -932,6 +954,8 @@ services:
     build:
       context: ./services/openmct
       dockerfile: Containerfile
+      # dev = full build image, deployment = slim runtime (NOS3_MODE in .env, from scripts/env.sh)
+      target: ${NOS3_MODE:-dev}
       args:
         DEPLOYMENT_ENVIRO: ${DEPLOYMENT_ENVIRO}
         HTTPS_PROXY: ${HTTPS_PROXY}

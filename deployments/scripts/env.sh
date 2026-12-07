@@ -37,8 +37,9 @@ NOS3_MISSION_CFG_FILE=../cfg/nos3-mission.xml
 NOS3_SC_CFG_FILE=../cfg/spacecraft/sc-research-config.xml
 
 # Build mode (default below; override per run with: task docker:doitall NOS3_MODE=deployment):
-#   dev | development    every NOS3 service runs the full NOS3 build image (nos3-base), as now
-#   deploy | deployment  slim per-role runtime images that copy in only their build outputs (not built yet)
+#   dev | development    images are the full build stages: sources, git, toolchains (target dev, tag :dev)
+#   deploy | deployment  slim runtime images that copy in only the build outputs from those stages
+#                        (target deployment, tag :deployment); see services/*/Containerfile
 # Written to .env as dev or deployment.
 NOS3_MODE=${NOS3_MODE:-dev}
 case "${NOS3_MODE}" in
