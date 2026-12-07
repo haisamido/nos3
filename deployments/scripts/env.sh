@@ -36,6 +36,17 @@ NOS3_MISSION_CFG_FILE=../cfg/nos3-mission.xml
 #NOS3_SC_CFG_FILE=../cfg/spacecraft/sc-mission-config.xml
 NOS3_SC_CFG_FILE=../cfg/spacecraft/sc-research-config.xml
 
+# Build mode (default below; override per run with: task docker:doitall NOS3_MODE=deployment):
+#   dev | development    every NOS3 service runs the full NOS3 build image (nos3-base), as now
+#   deploy | deployment  slim per-role runtime images that copy in only their build outputs (not built yet)
+# Written to .env as dev or deployment.
+NOS3_MODE=${NOS3_MODE:-dev}
+case "${NOS3_MODE}" in
+  dev|development)   NOS3_MODE=dev ;;
+  deploy|deployment) NOS3_MODE=deployment ;;
+  *) echo "error: NOS3_MODE must be dev, development, deploy or deployment, got '${NOS3_MODE}'" >&2; exit 1 ;;
+esac
+
 NOS3_GIT_URL=https://github.com/nasa/nos3
 NOS3_GIT_COMMIT=v1_07_06
 
@@ -100,6 +111,7 @@ NOS3_BASE_DIR=${NOS3_BASE_DIR}
 NOS3_CFG_PATH=${NOS3_CFG_PATH}
 NOS3_MISSION_CFG_FILE=${NOS3_MISSION_CFG_FILE}
 NOS3_SC_CFG_FILE=${NOS3_SC_CFG_FILE}
+NOS3_MODE=${NOS3_MODE}
 
 # Simulation specific configurations
 SIM_T0_DATETIME="${SIM_T0_DATETIME}"

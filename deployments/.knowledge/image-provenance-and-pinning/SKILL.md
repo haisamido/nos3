@@ -44,6 +44,16 @@ Re-check the startup-script-only claim when bumping `NOS3_GIT_COMMIT`. `<fsw>fpr
 build, but the Containerfile passes `FSW_SOFTWARE` while the Makefile tests `FLIGHT_SOFTWARE`, so it
 would still build cFS.
 
+Build mode: `NOS3_MODE` (`dev`|`development` = the full NOS3 image for every service, as now;
+`deploy`|`deployment` = slim per-role runtime images, planned, refused for now). Default in
+`scripts/env.sh` (`dev`), override per run with `task docker:doitall NOS3_MODE=...`; `.env` records the
+canonical value of the last run. The Taskfile declares `NOS3_MODE: ''` as a literal so the previous
+`.env` (loaded via `dotenv:`) cannot carry over, and a shared precondition (`*nos3_mode_check`) on
+`docker:build`/`up`/`doitall`/`up:minimum` rejects bad values before anything runs. Two Task
+gotchas found doing this: a shell `- task foo` starts a new task process that does not get CLI vars
+(use `- task: foo`), and `deps:` run before `preconditions:` (and in parallel), so entry tasks keep
+their steps in `cmds:`.
+
 Names above are the `LOCAL_BUILD=true` (default) names. They come from the Taskfile
 (`<registry>/<name>:<tag>`): `IMAGE_REGISTRY` is empty for `LOCAL_BUILD=true` and `ghcr.io/haisamido`
 for `false`; `IMAGE_TAG` defaults to `dev`. The Taskfile `env:` passes `FORTYTWO_IMAGE_LATEST`,

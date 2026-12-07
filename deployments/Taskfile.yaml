@@ -68,6 +68,11 @@ vars:
   HTTPS_PROXY: '{{.HTTPS_PROXY | default ""}}'
 
   ENVIRO_SCRIPT: '{{.SCRIPTS_DIR}}/env.sh'
+
+  # Build mode for this run. Literal empty (not {{.NOS3_MODE}}) on purpose: a global var takes
+  # precedence over the dotenv value, so the previous .env cannot carry over; only a CLI value
+  # (task docker:doitall NOS3_MODE=deployment) reaches env.sh, which applies its own default (dev).
+  NOS3_MODE: ''
   ENVIRO_FILE: '{{.CONTAINER_DIR}}/.env'
   ENVIRO_TEMPLATE: '{{.TEMPLATES_DIR}}/env.template'
 
@@ -190,6 +195,14 @@ tasks:
   docker:build:
     aliases: [docker:build:all]
     desc: Build all images
+    # Checked before anything runs (deps still run first, so keep these entry tasks' steps in cmds).
+    # Empty = env.sh default (dev). deploy/deployment is refused until its slim runtime stages exist
+    # (then drop the second check).
+    preconditions: &nos3_mode_check
+      - sh: 'case "{{.NOS3_MODE}}" in ""|dev|development|deploy|deployment) exit 0 ;; *) exit 1 ;; esac'
+        msg: 'NOS3_MODE must be dev, development, deploy or deployment, got "{{.NOS3_MODE}}"'
+      - sh: 'case "{{.NOS3_MODE}}" in deploy|deployment) exit 1 ;; *) exit 0 ;; esac'
+        msg: 'NOS3_MODE={{.NOS3_MODE}} is not implemented yet (no slim runtime stages); use dev'
     deps:
       - env:create
       - set-permissions
@@ -231,6 +244,7 @@ tasks:
   docker:up:
     aliases: [docker:start]
     desc: Bring up nos3 in detached state
+    preconditions: *nos3_mode_check
     # env:
     #   PROJECT: '{{.PROJECT}}'
     #   FLEET: '{{.FLEET}}'
@@ -288,6 +302,7 @@ tasks:
   docker:doitall:
     aliases: [docker:restart:all]
     desc: Do it all - docker:down, then docker:up (generate .env, build, configure, start, sidecar, checks)
+    preconditions: *nos3_mode_check
     cmds:
       # No named volumes or registry pulls yet (see ROADMAP.md 'pull pre-built images'); Yamcs data
       # lives in its container, so down + up is a full clean restart.
@@ -298,14 +313,15 @@ tasks:
   docker:up:minimum:
     aliases: [docker:start:minimum]
     desc: Bring up nos3 (minimum) in detached state
-    deps:
-      - docker:down
-      - env:create
-      - docker:build
-      - config-nos3-mission
-      - nos3:config
-      - set-permissions
+    preconditions: *nos3_mode_check
+    # Steps in cmds (in order), not deps: deps run in parallel and before the precondition.
     cmds:
+      - task: docker:down
+      - task: env:create
+      - task: docker:build
+      - task: config-nos3-mission
+      - task: nos3:config
+      - task: set-permissions
       - sleep 5
       - |
         source {{.ENVIRO_FILE}} && \
@@ -474,7 +490,7 @@ tasks:
   info-services:
     desc: info on accessing various services
     cmds:
-      - task env:create
+      - task: env:create
       - |
         source {{.ENVIRO_FILE}}
         echo; echo "How to access various services:"; echo; \
@@ -504,7 +520,9 @@ tasks:
     #   - |
     #     {{.ENVIRO_SCRIPT}} > {{.ENVIRO_FILE}}
     cmds:
-      - task env:generate
+      # internal call (task:), not a shell `task env:generate`: a new task process would not get
+      # CLI vars such as NOS3_MODE=deployment
+      - task: env:generate
     silent: true
 
   docker:install:lazydocker:
@@ -561,6 +579,7 @@ tasks:
         export COMPOSE_PROJECT_NAME={{.PROJECT}}-{{.MISSION}}-{{.SPACECRAFT}}
 
         export SC_ENVIRO={{.SC_ENVIRO}}
+        export NOS3_MODE={{.NOS3_MODE}}
 
         export FORTYTWO_HOST={{.FORTYTWO_HOST}}
         export FORTYTWO_PORT={{.FORTYTWO_PORT}}
