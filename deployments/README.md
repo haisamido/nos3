@@ -62,6 +62,7 @@ task: Available tasks for this project:
 * k8s:delete:deployment:                delete nos3 kubernetes deployment(s)
 * k8s:delete:kustomization:             Delete kustomize and namespace
 * k8s:delete:namespace:                 delete nos3 kubernetes namespace
+* k8s:doitall:                          generate .env, build images, k8s:down, then k8s:up (alias: k8s:restart:all)
 * k8s:generate:all:                     Generate all kubernetes yamls for COMPONENT_NAME
 * k8s:generate:configmap:args:          Generate kubernetes configmaps yaml for COMPONENT_NAME
 * k8s:generate:configmap:env:           Generate kubernetes configmaps yaml for COMPONENT_NAME

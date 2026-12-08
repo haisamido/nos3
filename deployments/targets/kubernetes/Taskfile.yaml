@@ -106,6 +106,20 @@ tasks:
       - 'printf "To tear down:     {{.GREEN}}task k8s:down{{.RESET}}\n\n"'
     silent: true
 
+  doitall:
+    aliases: [restart:all]
+    desc: Do it all on Kubernetes - generate .env, build images, k8s:down, then k8s:up (k8s equivalent of 'task docker:doitall')
+    cmds:
+      # Root-Taskfile tasks are called with a leading ':' from this included file
+      - task: :submodule-update
+      - task: :env:generate
+      - task: :docker:build
+      - task: down
+      - sleep 3
+      - task: up
+      - task: get:pods
+    silent: true
+
   redeploy:
     desc: Delete and recreate all resources (full redeploy)
     cmds:
