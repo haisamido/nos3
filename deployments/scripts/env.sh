@@ -48,6 +48,10 @@ case "${NOS3_MODE}" in
   *) echo "error: NOS3_MODE must be dev, development, deploy or deployment, got '${NOS3_MODE}'" >&2; exit 1 ;;
 esac
 
+# CMake build type for the FSW and sims in nos3-base: debug by default in both modes.
+# Override per run with BUILDTYPE=... (e.g. task docker:doitall BUILDTYPE=Release).
+BUILDTYPE=${BUILDTYPE:-debug}
+
 NOS3_GIT_URL=https://github.com/nasa/nos3
 NOS3_GIT_COMMIT=v1_07_06
 
@@ -125,6 +129,7 @@ NOS3_CFG_PATH=${NOS3_CFG_PATH}
 NOS3_MISSION_CFG_FILE=${NOS3_MISSION_CFG_FILE}
 NOS3_SC_CFG_FILE=${NOS3_SC_CFG_FILE}
 NOS3_MODE=${NOS3_MODE}
+BUILDTYPE=${BUILDTYPE}
 
 # Simulation specific configurations
 SIM_T0_DATETIME="${SIM_T0_DATETIME}"

@@ -17,6 +17,9 @@ vars:
   # (task docker:doitall NOS3_MODE=deployment) reaches env.sh, which applies its own default (dev).
   # Declared first: a template only sees vars declared above it (NOS3_MODE_TAG, IMAGE_TAG use it).
   NOS3_MODE: ''
+  # CMake build type for the nos3-base FSW/sims. Literal empty for the same reason as NOS3_MODE:
+  # empty = scripts/env.sh uses its default (debug).
+  BUILDTYPE: ''
   # Mission start time override in J2000 seconds (task docker:doitall START_TIME=849945599). Empty = now + 30 s,
   # computed by scripts/env.sh. Same literal-empty rule as NOS3_MODE so the CLI value wins.
   START_TIME: ''
@@ -588,6 +591,7 @@ tasks:
 
         export SC_ENVIRO={{.SC_ENVIRO}}
         export NOS3_MODE={{.NOS3_MODE}}
+        export BUILDTYPE={{.BUILDTYPE}}
         export START_TIME={{.START_TIME}}
 
         export FORTYTWO_HOST={{.FORTYTWO_HOST}}

@@ -24,7 +24,9 @@ services:
 
         GIT_URL: ${NOS3_GIT_URL}
         GIT_COMMIT: ${NOS3_GIT_COMMIT}
-        
+        # CMake build type, debug by default (BUILDTYPE in .env, from scripts/env.sh; override per run)
+        BUILDTYPE: ${BUILDTYPE:-debug}
+
         NOS3_USER: ${NOS3_USER}
         BASE_DIR: ${NOS3_BASE_DIR}
         IMAGE_URI: ${NOS3_IMAGE_URI}

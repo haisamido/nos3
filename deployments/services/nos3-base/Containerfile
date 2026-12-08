@@ -20,6 +20,8 @@ ARG GIT_COMMIT=v1_07_06
 ARG NOS3_USER=nos3
 ARG FSW_SOFTWARE=cfs 
 ARG GSW_SOFTWARE=yamcs
+# CMake build type for FSW and sims (upstream Makefile default is debug). Pass e.g. BUILDTYPE=Release.
+ARG BUILDTYPE=debug
 
 # Runtime base of the deployment target: the OS release of IMAGE_URI (Ubuntu 22.04), without its
 # compilers, headers and SDKs.
@@ -67,6 +69,7 @@ ENV GIT_COMMIT=${GIT_COMMIT}
 ARG NOS3_USER
 ARG FSW_SOFTWARE
 ARG GSW_SOFTWARE
+ARG BUILDTYPE
 ARG GROUND_SOFTWARE
 ARG LD_LIBRARY_PATH
 
@@ -123,11 +126,15 @@ RUN make -j6 clean
 # builds 42 in a container, pip installs) and does not belong in an image build. The only part
 # needed here is the per-user NOS3 directory.
 RUN mkdir -p /home/${NOS3_USER}/.nos3/42
-RUN make -j6 config
-RUN make -j6 build-cryptolib
+RUN make -j6 BUILDTYPE=${BUILDTYPE} config
+# cryptolib adds -Werror, and a Release build's -O3 makes GCC emit warnings the -O0 debug build does
+# not: ecs_is_aead_algorithm may be uninitialized (crypto_aos.c), fgets result unused and strncpy
+# truncation (support/standalone/standalone.c). CFLAGS seeds CMake's C flags at configure time, so
+# these disable only those warnings. The real fixes belong in components/cryptolib.
+RUN CFLAGS="-Wno-maybe-uninitialized -Wno-unused-result -Wno-stringop-truncation" make -j6 build-cryptolib
 
-RUN make -j6 -e FSW_SOFTWARE=${FSW_SOFTWARE} build-fsw
-RUN make -j6 build-sim
+RUN make -j6 -e BUILDTYPE=${BUILDTYPE} FSW_SOFTWARE=${FSW_SOFTWARE} build-fsw
+RUN make -j6 BUILDTYPE=${BUILDTYPE} build-sim
 #RUN make -j6 build-test
 
 #------------------------------------------------------------------------------

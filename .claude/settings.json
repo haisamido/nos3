@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(echo \"rc=$?\")",
+      "Bash(task --list-all)",
+      "Bash(task --summary env:generate)",
+      "Bash(awk '/^  nos3-base:/{p=1} p&&/BUILDTYPE/{print; exit} /^  nos3-fortytwo:/{p=0}')",
+      "Bash(awk '/^  nos3-base:/{p=1} /^  nos3-fortytwo:/{p=0} p')",
+      "Bash(docker compose *)",
+      "Bash(BUILDTYPE=Release docker compose -f compose.yaml --profile build config)",
+      "Bash(git check-ignore *)"
+    ]
+  }
+}
