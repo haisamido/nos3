@@ -1,11 +1,11 @@
 <nos3-mission-cfg>
     <!-- Mission Start Time (J2000 UTC) -->
     <!-- Default time: 814254200.0, 20 Oct 2025 -->
-    <start-time>850032065</start-time>
+    <start-time>814254200.0</start-time>
 
     <!-- Ground Software -->
     <!-- cosmos (default), openc3, fprime, yamcs, or multiple (for yamcs and Cosmos with cFS only) -->
-    <gsw>yamcs</gsw>
+    <gsw>cosmos</gsw>
 
     <!-- Flight Software -->
     <!-- cfs (default) or fprime -->
@@ -24,7 +24,7 @@
     <!-- sc-mission-config.xml (default, minimal + generic components and ADCS) -->
     <!-- sc-research-config.xml (mission + research integrations, arducam, and generic-thruster) -->
     <!-- sc-fprime-config.xml (only configuration supporting F') -->
-    <sc-1-cfg>spacecraft/sc-research-config.xml</sc-1-cfg>
+    <sc-1-cfg>spacecraft/sc-mission-config.xml</sc-1-cfg>
 
     <!-- Spacecraft N Configuration -->
     <!-- <sc-N-cfg>sc-minimal-config.xml</sc-N-cfg> -->
